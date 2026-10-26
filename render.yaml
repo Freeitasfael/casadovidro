@@ -1,3 +1,8 @@
+databases:
+  - name: casadovidro-db
+    plan: free
+    region: ohio
+
 services:
   # 1. Backend Web Service (Node.js + Express + Prisma + IA)
   - type: web
@@ -14,21 +19,13 @@ services:
       - key: PORT
         value: 10000
       - key: DATABASE_URL
-        sync: false
-      - key: REDIS_URL
-        sync: false
+        fromDatabase:
+          name: casadovidro-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
-      - key: EVOLUTION_API_URL
-        sync: false
-      - key: EVOLUTION_API_KEY
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
       - key: FRONTEND_URL
-        sync: false
+        value: https://casadovidro-frontend.onrender.com
 
   # 2. Frontend Web Service (Next.js 16)
   - type: web
@@ -45,4 +42,4 @@ services:
       - key: PORT
         value: 10000
       - key: NEXT_PUBLIC_API_URL
-        sync: false
+        value: https://casadovidro-backend.onrender.com/api
