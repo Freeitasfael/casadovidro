@@ -1,0 +1,417 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ADMIN & AUTH
+// ============================================
+
+model Admin {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  sessions     Session[]
+
+  @@map("admins")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  adminId   String   @map("admin_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@map("sessions")
+}
+
+// ============================================
+// COMPANY SETTINGS
+// ============================================
+
+model CompanySettings {
+  id                 String   @id @default(uuid())
+  companyName        String   @default("Casa do Vidro") @map("company_name")
+  phone              String   @default("")
+  address            String   @default("")
+  logoUrl            String?  @map("logo_url")
+  primaryColor       String   @default("#2563eb") @map("primary_color")
+  timezone           String   @default("America/Sao_Paulo")
+  workingHours       Json     @default("{}") @map("working_hours")
+  
+  // AI Configuration
+  aiProvider         String   @default("gemini") @map("ai_provider")
+  aiModel            String   @default("gemini-2.0-flash") @map("ai_model")
+  aiApiKey           String?  @map("ai_api_key")
+  aiSystemPrompt     String?  @map("ai_system_prompt") @db.Text
+  aiTemperature      Float    @default(0.7) @map("ai_temperature")
+  
+  // WhatsApp Configuration
+  evolutionApiUrl    String?  @map("evolution_api_url")
+  evolutionApiKey    String?  @map("evolution_api_key")
+  whatsappInstance   String?  @map("whatsapp_instance")
+  
+  // Google Calendar Configuration
+  googleClientId     String?  @map("google_client_id")
+  googleClientSecret String?  @map("google_client_secret")
+  googleRefreshToken String?  @map("google_refresh_token")
+  googleCalendarId   String?  @map("google_calendar_id")
+  googleEmail        String?  @map("google_email")
+  calendarConnected  Boolean  @default(false) @map("calendar_connected")
+  visitDuration      Int      @default(60) @map("visit_duration")
+  visitInterval      Int      @default(30) @map("visit_interval")
+  autoConfirmVisits  Boolean  @default(false) @map("auto_confirm_visits")
+  
+  // Notification Configuration
+  ownerWhatsapp      String?  @map("owner_whatsapp")
+  notifyNewQuote     Boolean  @default(true) @map("notify_new_quote")
+  notifyOldQuote     Boolean  @default(true) @map("notify_old_quote")
+  notifyFileReceived Boolean  @default(true) @map("notify_file_received")
+  notifyVisitBooked  Boolean  @default(true) @map("notify_visit_booked")
+  notifyVisitChanged Boolean  @default(true) @map("notify_visit_changed")
+  notifyAiNeedsHelp  Boolean  @default(true) @map("notify_ai_needs_help")
+  notifyDisconnect   Boolean  @default(true) @map("notify_disconnect")
+  
+  // WhatsApp Behavior & Filters
+  allowGroups        Boolean  @default(false) @map("allow_groups")
+  testModeOnly       Boolean  @default(true) @map("test_mode_only")
+  allowedTestNumbers String   @default("553499161289,5534984265379,553484265379") @map("allowed_test_numbers")
+  
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("company_settings")
+}
+
+// ============================================
+// WHATSAPP CONNECTION
+// ============================================
+
+model WhatsAppConnection {
+  id              String   @id @default(uuid())
+  instanceName    String   @unique @map("instance_name")
+  status          String   @default("disconnected") // connected, connecting, disconnected, error
+  connectedNumber String?  @map("connected_number")
+  lastActivity    DateTime? @map("last_activity")
+  sessionData     Json?    @map("session_data")
+  errorLog        Json[]   @default([]) @map("error_log")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("whatsapp_connections")
+}
+
+// ============================================
+// CLIENTS & CONVERSATIONS
+// ============================================
+
+model Client {
+  id            String         @id @default(uuid())
+  phone         String         @unique
+  name          String?
+  address       String?
+  neighborhood  String?
+  city          String?
+  metadata      Json           @default("{}")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  conversations Conversation[]
+  quoteRequests QuoteRequest[]
+  appointments  Appointment[]
+
+  @@index([phone])
+  @@map("clients")
+}
+
+model Conversation {
+  id               String            @id @default(uuid())
+  clientId         String            @map("client_id")
+  state            ConversationState @default(NOVO)
+  aiEnabled        Boolean           @default(true) @map("ai_enabled")
+  assignedTo       String?           @map("assigned_to")
+  lastMessageAt    DateTime?         @map("last_message_at")
+  unreadCount      Int               @default(0) @map("unread_count")
+  collectedData    Json              @default("{}") @map("collected_data")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  client           Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  messages         Message[]
+  quoteRequests    QuoteRequest[]
+  stateTransitions StateTransition[]
+
+  @@index([clientId])
+  @@index([state])
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+enum ConversationState {
+  NOVO
+  EM_TRIAGEM
+  AGUARDANDO_INFORMACOES
+  AGUARDANDO_ARQUIVO
+  AGUARDANDO_AGENDAMENTO
+  VISITA_AGENDADA
+  AGUARDANDO_ORCAMENTO
+  TRANSFERIDO_HUMANO
+  FINALIZADO
+}
+
+// ============================================
+// MESSAGES & ATTACHMENTS
+// ============================================
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String       @map("conversation_id")
+  direction      MessageDir   @default(INCOMING)
+  type           MessageType  @default(TEXT)
+  content        String?      @db.Text
+  mediaUrl       String?      @map("media_url")
+  mediaType      String?      @map("media_type")
+  fileName       String?      @map("file_name")
+  isRead         Boolean      @default(false) @map("is_read")
+  externalId     String?      @unique @map("external_id")
+  metadata       Json         @default("{}")
+  timestamp      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  attachments    Attachment[]
+
+  @@index([conversationId])
+  @@index([timestamp])
+  @@index([externalId])
+  @@map("messages")
+}
+
+enum MessageDir {
+  INCOMING
+  OUTGOING
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  DOCUMENT
+  AUDIO
+  VIDEO
+  STICKER
+  LOCATION
+  CONTACT
+  SYSTEM
+}
+
+model Attachment {
+  id          String        @id @default(uuid())
+  messageId   String?       @map("message_id")
+  quoteId     String?       @map("quote_id")
+  filename    String
+  mimeType    String        @map("mime_type")
+  size        Int
+  storagePath String        @map("storage_path")
+  uploadedAt  DateTime      @default(now()) @map("uploaded_at")
+  message     Message?      @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  quote       QuoteRequest? @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+
+  @@index([messageId])
+  @@index([quoteId])
+  @@map("attachments")
+}
+
+// ============================================
+// QUOTE REQUESTS
+// ============================================
+
+model QuoteRequest {
+  id                String       @id @default(uuid())
+  conversationId    String       @map("conversation_id")
+  clientId          String       @map("client_id")
+  serviceType       String?      @map("service_type")
+  status            QuoteStatus  @default(EM_TRIAGEM)
+  isNewQuote        Boolean      @default(true) @map("is_new_quote")
+  hasProject        Boolean?     @map("has_project")
+  hasFrameSchedule  Boolean?     @map("has_frame_schedule")
+  hasMeasurements   Boolean?     @map("has_measurements")
+  needsVisit        Boolean?     @map("needs_visit")
+  collectedInfo     Json         @default("{}") @map("collected_info")
+  notes             String?      @db.Text
+  assignedTo        String?      @map("assigned_to")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  client            Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  attachments       Attachment[]
+  appointments      Appointment[]
+
+  @@index([conversationId])
+  @@index([clientId])
+  @@index([status])
+  @@map("quote_requests")
+}
+
+enum QuoteStatus {
+  EM_TRIAGEM
+  AGUARDANDO_INFORMACOES
+  AGUARDANDO_VISITA
+  VISITA_AGENDADA
+  AGUARDANDO_ORCAMENTO
+  ENCAMINHADO
+  FINALIZADO
+}
+
+// ============================================
+// APPOINTMENTS
+// ============================================
+
+model Appointment {
+  id              String      @id @default(uuid())
+  quoteId         String?     @map("quote_id")
+  clientId        String      @map("client_id")
+  calendarEventId String?     @unique @map("calendar_event_id")
+  scheduledAt     DateTime    @map("scheduled_at")
+  durationMinutes Int         @default(60) @map("duration_minutes")
+  address         String
+  status          String      @default("scheduled") // scheduled, confirmed, completed, cancelled, rescheduled
+  eventDetails    Json        @default("{}") @map("event_details")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  quote           QuoteRequest? @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  client          Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledAt])
+  @@index([clientId])
+  @@map("appointments")
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+
+model Notification {
+  id        String   @id @default(uuid())
+  type      String   // new_quote, old_quote, file_received, visit_booked, visit_changed, ai_help, disconnect
+  channel   String   // whatsapp, panel, email
+  status    String   @default("pending") // pending, sent, delivered, failed
+  title     String
+  content   String   @db.Text
+  metadata  Json     @default("{}")
+  readAt    DateTime? @map("read_at")
+  sentAt    DateTime? @map("sent_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ============================================
+// KNOWLEDGE BASE
+// ============================================
+
+model KnowledgeDocument {
+  id          String   @id @default(uuid())
+  title       String
+  type        String   // pdf, docx, txt, manual
+  content     String?  @db.Text
+  filePath    String?  @map("file_path")
+  mimeType    String?  @map("mime_type")
+  fileSize    Int?     @map("file_size")
+  isActive    Boolean  @default(true) @map("is_active")
+  processedAt DateTime? @map("processed_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("knowledge_documents")
+}
+
+// ============================================
+// STATE TRANSITIONS (AUDIT)
+// ============================================
+
+model StateTransition {
+  id             String       @id @default(uuid())
+  conversationId String       @map("conversation_id")
+  fromState      String       @map("from_state")
+  toState        String       @map("to_state")
+  trigger        String       // message, ai_decision, admin_action, system
+  metadata       Json         @default("{}")
+  timestamp      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([timestamp])
+  @@map("state_transitions")
+}
+
+// ============================================
+// INTEGRATION LOGS
+// ============================================
+
+model IntegrationLog {
+  id           String   @id @default(uuid())
+  service      String   // whatsapp, ai, calendar, notification
+  action       String
+  status       String   // success, error, timeout
+  request      Json?
+  response     Json?
+  errorMessage String?  @map("error_message") @db.Text
+  duration     Int?     // milliseconds
+  timestamp    DateTime @default(now())
+
+  @@index([service])
+  @@index([timestamp])
+  @@map("integration_logs")
+}
+
+// ============================================
+// WHATSAPP ARCHITECTURE (ORIGIN SYSTEM CONTRACT)
+// ============================================
+
+model WhatsAppConversation {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String?           @map("user_id") @db.Uuid
+  contactPhone   String            @unique @map("contact_phone") @db.VarChar(30)
+  contactName    String?           @map("contact_name") @db.VarChar(255)
+  profilePicUrl  String?           @map("profile_pic_url") @db.Text
+  lastMessage    String?           @map("last_message") @db.Text
+  lastMessageAt  DateTime?         @default(now()) @map("last_message_at") @db.Timestamptz(6)
+  unreadCount    Int               @default(0) @map("unread_count")
+  status         String            @default("open") @db.VarChar(50)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  messages       WhatsAppMessage[]
+
+  @@index([contactPhone], map: "idx_wa_convo_phone")
+  @@map("whatsapp_conversations")
+}
+
+model WhatsAppMessage {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId     String               @map("conversation_id") @db.Uuid
+  evolutionMessageId String?              @unique @map("evolution_message_id") @db.VarChar(100)
+  sender             String               @db.VarChar(20) // 'me' | 'contact'
+  content            String?              @db.Text
+  messageType        String               @default("text") @map("message_type") @db.VarChar(30)
+  mediaUrl           String?              @map("media_url") @db.Text
+  status             String               @default("sent") @db.VarChar(30)
+  timestamp          DateTime             @default(now()) @db.Timestamptz(6)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  conversation       WhatsAppConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, timestamp], map: "idx_wa_msg_convo")
+  @@index([evolutionMessageId], map: "idx_wa_msg_evolution_id")
+  @@map("whatsapp_messages")
+}
+

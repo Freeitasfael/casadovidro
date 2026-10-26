@@ -1,0 +1,251 @@
+import { logger } from '../utils/logger';
+import prisma from '../config/database';
+
+// WhatsApp Provider Interface - allows swapping Evolution API for official API later
+export interface WhatsAppProvider {
+  createInstance(name: string): Promise<any>;
+  getQRCode(instanceName: string): Promise<{ qrcode: string } | null>;
+  getConnectionStatus(instanceName: string): Promise<string>;
+  sendTextMessage(instanceName: string, to: string, text: string): Promise<any>;
+  sendMediaMessage(instanceName: string, to: string, mediaUrl: string, caption?: string, mediaType?: string): Promise<any>;
+  setWebhook(instanceName: string, webhookUrl: string): Promise<void>;
+  disconnect(instanceName: string): Promise<void>;
+  reconnect(instanceName: string): Promise<void>;
+  getConnectedNumber(instanceName: string): Promise<string | null>;
+}
+
+export function normalizePhoneNumber(phone: string): string {
+  let clean = phone.replace(/\D/g, '');
+  if (clean.startsWith('0')) {
+    clean = clean.substring(1);
+  }
+  if (clean.length === 10 || clean.length === 11) {
+    clean = `55${clean}`;
+  }
+  return clean;
+}
+
+// Evolution API Implementation
+export class EvolutionAPIProvider implements WhatsAppProvider {
+  private baseUrl: string;
+  private apiKey: string;
+
+  constructor(baseUrl: string, apiKey: string) {
+    this.baseUrl = baseUrl.replace(/\/$/, '');
+    this.apiKey = apiKey;
+  }
+
+  private async request(method: string, path: string, body?: any): Promise<any> {
+    const url = `${this.baseUrl}${path}`;
+    const startTime = Date.now();
+    
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': this.apiKey,
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+
+      const data: any = await response.json().catch(() => ({}));
+      const duration = Date.now() - startTime;
+
+      // Log integration
+      await prisma.integrationLog.create({
+        data: {
+          service: 'whatsapp',
+          action: `${method} ${path}`,
+          status: response.ok ? 'success' : 'error',
+          request: body ? JSON.parse(JSON.stringify(body)) : undefined,
+          response: data,
+          errorMessage: response.ok ? undefined : JSON.stringify(data),
+          duration,
+        },
+      }).catch(err => logger.error('Failed to log integration:', err));
+
+      if (!response.ok) {
+        throw new Error(`Evolution API error: ${response.status} - ${JSON.stringify(data)}`);
+      }
+
+      return data;
+    } catch (error: any) {
+      const duration = Date.now() - startTime;
+      
+      await prisma.integrationLog.create({
+        data: {
+          service: 'whatsapp',
+          action: `${method} ${path}`,
+          status: 'error',
+          request: body ? JSON.parse(JSON.stringify(body)) : undefined,
+          errorMessage: error.message,
+          duration,
+        },
+      }).catch(err => logger.error('Failed to log integration:', err));
+      
+      throw error;
+    }
+  }
+
+  async createInstance(name: string): Promise<any> {
+    logger.info(`Creating WhatsApp instance: ${name}`);
+    return this.request('POST', '/instance/create', {
+      instanceName: name,
+      qrcode: true,
+      integration: 'WHATSAPP-BAILEYS',
+    });
+  }
+
+  async getQRCode(instanceName: string): Promise<{ qrcode: string } | null> {
+    try {
+      const data = await this.request('GET', `/instance/connect/${instanceName}`);
+      const qr = data?.base64 || data?.qrcode?.base64 || (typeof data?.qrcode === 'string' ? data.qrcode : null);
+      if (qr) {
+        return { qrcode: qr };
+      }
+      return null;
+    } catch (error) {
+      logger.error('Error getting QR code:', error);
+      return null;
+    }
+  }
+
+  async getConnectionStatus(instanceName: string): Promise<string> {
+    try {
+      const data = await this.request('GET', `/instance/connectionState/${instanceName}`);
+      const state = data?.instance?.state || data?.state || 'disconnected';
+      return state === 'open' ? 'connected' : state;
+    } catch (error) {
+      return 'error';
+    }
+  }
+
+  normalizePhone(phone: string): string {
+    return normalizePhoneNumber(phone);
+  }
+
+  async sendTextMessage(instanceName: string, to: string, text: string): Promise<any> {
+    const phone = normalizePhoneNumber(to);
+    return this.request('POST', `/message/sendText/${instanceName}`, {
+      number: phone,
+      text,
+    });
+  }
+
+  async sendMediaMessage(
+    instanceName: string, 
+    to: string, 
+    mediaUrl: string, 
+    caption?: string, 
+    mediaType: string = 'document'
+  ): Promise<any> {
+    const phone = normalizePhoneNumber(to);
+    return this.request('POST', `/message/sendMedia/${instanceName}`, {
+      number: phone,
+      mediatype: mediaType,
+      media: mediaUrl,
+      caption: caption || '',
+    });
+  }
+
+  async setWebhook(instanceName: string, webhookUrl: string): Promise<void> {
+    await this.request('POST', `/webhook/set/${instanceName}`, {
+      webhook: {
+        enabled: true,
+        url: webhookUrl,
+        byEvents: false,
+        base64: true,
+        events: [
+          'MESSAGES_UPSERT',
+          'MESSAGES_UPDATE',
+          'CONNECTION_UPDATE',
+          'QRCODE_UPDATED',
+        ],
+      },
+    });
+    logger.info(`Webhook set for instance ${instanceName}: ${webhookUrl}`);
+  }
+
+  async disconnect(instanceName: string): Promise<void> {
+    await this.request('DELETE', `/instance/logout/${instanceName}`);
+  }
+
+  async reconnect(instanceName: string): Promise<void> {
+    try {
+      await this.request('PUT', `/instance/restart/${instanceName}`);
+    } catch (error) {
+      logger.error('Error reconnecting instance:', error);
+      // Try creating instance again
+      await this.createInstance(instanceName);
+    }
+  }
+
+  async getConnectedNumber(instanceName: string): Promise<string | null> {
+    try {
+      const data = await this.request('GET', `/instance/fetchInstances`);
+      const instance = Array.isArray(data) 
+        ? data.find((i: any) => i.instance?.instanceName === instanceName)
+        : null;
+      return instance?.instance?.owner || null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+// Dev/Mock Provider for testing without Evolution API
+export class MockWhatsAppProvider implements WhatsAppProvider {
+  async createInstance(name: string): Promise<any> {
+    logger.info(`[MOCK] Creating instance: ${name}`);
+    return { instance: { instanceName: name, status: 'created' } };
+  }
+
+  async getQRCode(instanceName: string): Promise<{ qrcode: string } | null> {
+    logger.info(`[MOCK] Getting QR code for: ${instanceName}`);
+    return { qrcode: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' };
+  }
+
+  async getConnectionStatus(instanceName: string): Promise<string> {
+    return 'connected';
+  }
+
+  async sendTextMessage(instanceName: string, to: string, text: string): Promise<any> {
+    logger.info(`[MOCK] Sending message to ${to}: ${text.substring(0, 50)}...`);
+    return { key: { id: `mock-${Date.now()}` } };
+  }
+
+  async sendMediaMessage(instanceName: string, to: string, mediaUrl: string): Promise<any> {
+    logger.info(`[MOCK] Sending media to ${to}: ${mediaUrl}`);
+    return { key: { id: `mock-media-${Date.now()}` } };
+  }
+
+  async setWebhook(instanceName: string, webhookUrl: string): Promise<void> {
+    logger.info(`[MOCK] Webhook set: ${webhookUrl}`);
+  }
+
+  async disconnect(instanceName: string): Promise<void> {
+    logger.info(`[MOCK] Disconnecting: ${instanceName}`);
+  }
+
+  async reconnect(instanceName: string): Promise<void> {
+    logger.info(`[MOCK] Reconnecting: ${instanceName}`);
+  }
+
+  async getConnectedNumber(instanceName: string): Promise<string | null> {
+    return '5511999999999';
+  }
+}
+
+// Factory function
+export function createWhatsAppProvider(customUrl?: string | null, customKey?: string | null): WhatsAppProvider {
+  const url = customUrl || process.env.EVOLUTION_API_URL || '';
+  const key = customKey || process.env.EVOLUTION_API_KEY || '';
+
+  if (!url || !key) {
+    logger.warn('Evolution API not configured, using mock provider');
+    return new MockWhatsAppProvider();
+  }
+
+  return new EvolutionAPIProvider(url, key);
+}

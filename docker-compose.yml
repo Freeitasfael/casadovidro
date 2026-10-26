@@ -1,0 +1,148 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # POSTGRESQL DATABASE
+  # ============================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: vidrobot-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vidrobot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vidrobot_secure_pwd}
+      POSTGRES_DB: ${POSTGRES_DB:-vidrobot}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vidrobot} -d ${POSTGRES_DB:-vidrobot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # REDIS (QUEUES & CACHE)
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: vidrobot-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # EVOLUTION API (WHATSAPP BAILEYS)
+  # ============================================
+  evolution-api:
+    image: atendai/evolution-api:v2.1.2
+    container_name: vidrobot-evolution-api
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_URL=http://localhost:8080
+      - DOCKER_ENV=true
+      - LOG_LEVEL=ERROR,WARN,DEBUG,INFO,LOG,VERBOSE,DARK,WEBHOOKS
+      - LOG_COLOR=true
+      - LOG_BAILEYS=error
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY:-evolution_secret_token_123}
+      - DATABASE_ENABLED=false
+      - REDIS_ENABLED=true
+      - REDIS_URI=redis://redis:6379
+      - CACHE_REDIS_ENABLED=true
+      - CACHE_REDIS_URI=redis://redis:6379
+      - WEBHOOK_GLOBAL_ENABLED=true
+      - WEBHOOK_GLOBAL_URL=http://backend:3001/api/webhooks/whatsapp
+    volumes:
+      - evolution_instances:/evolution/instances
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # ============================================
+  # BACKEND (NODE.JS EXPRESS & BULLMQ)
+  # ============================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vidrobot-backend
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-vidrobot}:${POSTGRES_PASSWORD:-vidrobot_secure_pwd}@postgres:5432/${POSTGRES_DB:-vidrobot}
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET:-vidrobot_super_secret_jwt_key_2026}
+      - EVOLUTION_API_URL=http://evolution-api:8080
+      - EVOLUTION_API_KEY=${EVOLUTION_API_KEY:-evolution_secret_token_123}
+      - WHATSAPP_INSTANCE=${WHATSAPP_INSTANCE:-vidracaria-bot}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - AI_PROVIDER=${AI_PROVIDER:-gemini}
+      - AI_MODEL=${AI_MODEL:-gemini-2.0-flash}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+      - UPLOAD_DIR=/app/uploads
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ============================================
+  # FRONTEND (NEXT.JS APP)
+  # ============================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vidrobot-frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3001/api}
+    depends_on:
+      - backend
+
+  # ============================================
+  # CADDY (REVERSE PROXY & AUTOMATIC HTTPS SSL)
+  # ============================================
+  caddy:
+    image: caddy:2-alpine
+    container_name: vidrobot-caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+  evolution_instances:
+  backend_uploads:
+  backend_logs:
+  caddy_data:
+  caddy_config:

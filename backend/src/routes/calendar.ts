@@ -1,0 +1,225 @@
+import { Router, Response } from 'express';
+import { authMiddleware, AuthRequest } from '../middleware/auth';
+import prisma from '../config/database';
+import { calendarService } from '../services/calendar.service';
+import { notificationService } from '../services/notification.service';
+
+const router = Router();
+
+// GET /api/calendar/status - Check calendar connection
+router.get('/status', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const settings = await prisma.companySettings.findFirst();
+    const connected = !!(settings?.calendarConnected && settings?.googleRefreshToken);
+    return res.json({ connected, email: settings?.googleEmail || null });
+  } catch (error) {
+    return res.json({ connected: false, email: null });
+  }
+});
+
+// GET /api/calendar/auth-url - Get OAuth URL
+router.get('/auth-url', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const url = await calendarService.getAuthUrl();
+    return res.json({ url });
+  } catch (error: any) {
+    return res.status(400).json({ error: error.message });
+  }
+});
+
+// POST /api/calendar/callback - Handle OAuth callback
+router.post('/callback', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { code } = req.body;
+    if (!code) return res.status(400).json({ error: 'Código de autorização é obrigatório' });
+    
+    const result = await calendarService.handleCallback(code);
+    return res.json({ message: 'Google Calendar conectado com sucesso', email: result.email });
+  } catch (error: any) {
+    return res.status(400).json({ error: error.message });
+  }
+});
+
+// POST /api/calendar/disconnect - Disconnect Google account
+router.post('/disconnect', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    await calendarService.disconnect();
+    return res.json({ message: 'Google Calendar desconectado com sucesso' });
+  } catch (error: any) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/calendar/sync-all - Migrate/Sync existing appointments
+router.post('/sync-all', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await calendarService.syncExistingAppointments();
+    return res.json({
+      message: `${result.synced} de ${result.total} visitas sincronizadas com sucesso.`,
+      result,
+    });
+  } catch (error: any) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/calendar/slots - Get available slots
+router.get('/slots', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { date, days = '5' } = req.query;
+    const startDate = date ? new Date(date as string) : new Date();
+    const slots = await calendarService.getAvailableSlots(startDate, parseInt(days as string));
+    return res.json({ slots });
+  } catch (error) {
+    return res.status(500).json({ error: 'Erro ao consultar horários' });
+  }
+});
+
+// GET /api/calendar/appointments - List appointments
+router.get('/appointments', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { startDate, endDate, status } = req.query;
+    const where: any = {};
+    
+    if (startDate || endDate) {
+      where.scheduledAt = {};
+      if (startDate) where.scheduledAt.gte = new Date(startDate as string);
+      if (endDate) where.scheduledAt.lte = new Date(endDate as string);
+    }
+    if (status) where.status = status;
+
+    const appointments = await prisma.appointment.findMany({
+      where,
+      include: {
+        client: true,
+        quote: true,
+      },
+      orderBy: { scheduledAt: 'asc' },
+    });
+
+    return res.json({ appointments });
+  } catch (error) {
+    return res.status(500).json({ error: 'Erro ao listar agendamentos' });
+  }
+});
+
+// POST /api/calendar/appointments - Create appointment
+router.post('/appointments', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { clientId, quoteId, scheduledAt, address, serviceType, collectedInfo } = req.body;
+
+    if (!clientId || !scheduledAt || !address) {
+      return res.status(400).json({ error: 'Cliente, data e endereço são obrigatórios' });
+    }
+
+    const client = await prisma.client.findUnique({ where: { id: clientId } });
+    if (!client) return res.status(404).json({ error: 'Cliente não encontrado' });
+
+    const scheduleDate = new Date(scheduledAt);
+    
+    // Create event in Google Calendar
+    const calendarResult = await calendarService.createEvent(
+      client.name || '',
+      client.phone,
+      address,
+      scheduleDate,
+      serviceType || '',
+      collectedInfo || {},
+      quoteId || ''
+    );
+
+    // Create appointment in database
+    const settings = await prisma.companySettings.findFirst();
+    const appointment = await prisma.appointment.create({
+      data: {
+        clientId,
+        quoteId: quoteId || null,
+        calendarEventId: calendarResult.eventId || null,
+        scheduledAt: scheduleDate,
+        durationMinutes: settings?.visitDuration || 60,
+        address,
+        status: calendarResult.success ? 'scheduled' : 'pending_confirmation',
+        eventDetails: {
+          serviceType,
+          collectedInfo,
+          calendarSynced: calendarResult.success,
+        },
+      },
+      include: { client: true },
+    });
+
+    // Update quote if provided
+    if (quoteId) {
+      await prisma.quoteRequest.update({
+        where: { id: quoteId },
+        data: { status: 'VISITA_AGENDADA', needsVisit: true },
+      });
+    }
+
+    // Notify owner
+    await notificationService.notifyVisitBooked(
+      client.name || '',
+      client.phone,
+      scheduleDate.toLocaleDateString('pt-BR'),
+      scheduleDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      address
+    );
+
+    return res.json(appointment);
+  } catch (error) {
+    console.error('Error creating appointment:', error);
+    return res.status(500).json({ error: 'Erro ao criar agendamento' });
+  }
+});
+
+// PUT /api/calendar/appointments/:id/cancel
+router.put('/appointments/:id/cancel', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const appointment = await prisma.appointment.findUnique({ where: { id: req.params.id } });
+    if (!appointment) return res.status(404).json({ error: 'Agendamento não encontrado' });
+
+    if (appointment.calendarEventId) {
+      await calendarService.cancelEvent(appointment.calendarEventId);
+    }
+
+    await prisma.appointment.update({
+      where: { id: req.params.id },
+      data: { status: 'cancelled' },
+    });
+
+    return res.json({ message: 'Agendamento cancelado' });
+  } catch (error) {
+    return res.status(500).json({ error: 'Erro ao cancelar agendamento' });
+  }
+});
+
+// PUT /api/calendar/appointments/:id/reschedule
+router.put('/appointments/:id/reschedule', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { newDateTime } = req.body;
+    if (!newDateTime) return res.status(400).json({ error: 'Nova data é obrigatória' });
+
+    const appointment = await prisma.appointment.findUnique({ where: { id: req.params.id } });
+    if (!appointment) return res.status(404).json({ error: 'Agendamento não encontrado' });
+
+    const newDate = new Date(newDateTime);
+
+    if (appointment.calendarEventId) {
+      await calendarService.rescheduleEvent(appointment.calendarEventId, newDate);
+    }
+
+    await prisma.appointment.update({
+      where: { id: req.params.id },
+      data: {
+        scheduledAt: newDate,
+        status: 'rescheduled',
+      },
+    });
+
+    return res.json({ message: 'Agendamento reagendado' });
+  } catch (error) {
+    return res.status(500).json({ error: 'Erro ao reagendar' });
+  }
+});
+
+export default router;

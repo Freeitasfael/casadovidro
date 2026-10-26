@@ -1,0 +1,41 @@
+# ============================================
+# CADDY REVERSE PROXY & AUTOMATIC HTTPS
+# ============================================
+
+{$DOMAIN:localhost} {
+    # Compress traffic
+    encode zstd gzip
+
+    # Backend REST API, WebSockets & Webhooks
+    handle /api/* {
+        reverse_proxy backend:3001
+    }
+
+    # Uploaded media & documents
+    handle /uploads/* {
+        reverse_proxy backend:3001
+    }
+
+    # Evolution API direct webhook callbacks
+    handle /webhook/* {
+        reverse_proxy backend:3001
+    }
+
+    # Socket.IO WebSocket traffic
+    handle /socket.io/* {
+        reverse_proxy backend:3001
+    }
+
+    # Next.js Frontend Application
+    handle {
+        reverse_proxy frontend:3000
+    }
+
+    # Security headers
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}
