@@ -10,6 +10,7 @@ async function getOrCreateSettings() {
   let settings = await prisma.companySettings.findFirst();
   if (!settings) {
     settings = await prisma.companySettings.create({
+      data: {
         companyName: 'Casa do Vidro',
         logoUrl: '/logo.png',
         phone: '11999999999',
