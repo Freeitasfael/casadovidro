@@ -64,9 +64,32 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+import prisma from './config/database';
+import { startKeepAliveService } from './services/keepAliveService';
+
+// Health check & Database Keep-Alive (Prevents Supabase inactivity pause & Render hibernation)
+app.get(['/health', '/api/health', '/api/keep-alive'], async (req, res) => {
+  let dbStatus = 'connected';
+  let dbLatencyMs = 0;
+  try {
+    const start = Date.now();
+    await prisma.$queryRaw`SELECT 1`;
+    dbLatencyMs = Date.now() - start;
+  } catch (err: any) {
+    dbStatus = 'error';
+    logger.error('Keep-alive DB ping failed:', err.message);
+  }
+
+  res.json({
+    status: 'ok',
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
+    database: {
+      status: dbStatus,
+      latencyMs: dbLatencyMs,
+    },
+    service: 'Casa do Vidro API',
+  });
 });
 
 // Mount Routes
@@ -128,6 +151,7 @@ const PORT = env.PORT;
 server.listen(PORT, () => {
   logger.info(`🚀 VidroBot Server running on http://localhost:${PORT}`);
   logger.info(`📁 Upload directory: ${path.resolve(env.UPLOAD_DIR)}`);
+  startKeepAliveService();
 });
 
 export default app;

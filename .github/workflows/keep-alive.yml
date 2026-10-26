@@ -1,0 +1,24 @@
+name: Keep-Alive Heartbeat (Render & Supabase)
+
+on:
+  schedule:
+    # Executa a cada 10 minutos (Render dorme aos 15 min de inatividade)
+    - cron: '*/10 * * * *'
+  workflow_dispatch: # Permite disparo manual se desejar testar a qualquer momento
+
+jobs:
+  ping:
+    name: Ping Services & Database
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Casa do Vidro Backend (Render + Supabase/PostgreSQL)
+        run: |
+          echo "Pinging Backend API & Database..."
+          RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}\nTIME_TOTAL:%{time_total}s" -m 45 https://casadovidro-backend.onrender.com/health || true)
+          echo "$RESPONSE"
+
+      - name: Ping Casa do Vidro Frontend (Render Web Service)
+        run: |
+          echo "Pinging Frontend Web Service..."
+          RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}\nTIME_TOTAL:%{time_total}s" -m 45 https://casadovidro-frontend.onrender.com || true)
+          echo "$RESPONSE"
