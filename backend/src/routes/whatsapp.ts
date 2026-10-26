@@ -75,25 +75,36 @@ router.get('/status', authMiddleware, async (req: AuthRequest, res: Response) =>
       where: { instanceName },
     });
 
+    const hasEvolution = Boolean(settings?.evolutionApiUrl || process.env.EVOLUTION_API_URL);
     const provider = createWhatsAppProvider(settings?.evolutionApiUrl, settings?.evolutionApiKey);
-    let liveStatus = 'disconnected';
-    let connectedNumber: string | null = null;
+    
+    let liveStatus = connection?.status || 'disconnected';
+    let connectedNumber = connection?.connectedNumber || null;
 
-    try {
-      liveStatus = await provider.getConnectionStatus(instanceName);
-      if (liveStatus === 'connected') {
-        connectedNumber = await provider.getConnectedNumber(instanceName);
+    if (hasEvolution) {
+      try {
+        liveStatus = await provider.getConnectionStatus(instanceName);
+        if (liveStatus === 'connected') {
+          connectedNumber = await provider.getConnectedNumber(instanceName);
+        } else {
+          connectedNumber = null;
+        }
+      } catch (err: any) {
+        logger.warn(`WhatsApp live status check failed: ${err.message}`);
       }
-    } catch (err: any) {
-      logger.warn(`WhatsApp live status check failed: ${err.message}`);
+    } else {
+      liveStatus = connection?.status === 'connected' ? 'connected' : (connection?.status || 'disconnected');
+      connectedNumber = (liveStatus === 'connected' && connection?.connectedNumber) ? connection.connectedNumber : null;
     }
+
+    const finalNumber: string | null = (liveStatus === 'connected' && connectedNumber) ? connectedNumber : null;
 
     if (!connection) {
       connection = await prisma.whatsAppConnection.create({
         data: {
           instanceName,
           status: liveStatus,
-          connectedNumber,
+          connectedNumber: finalNumber,
           lastActivity: new Date(),
         },
       });
@@ -102,7 +113,7 @@ router.get('/status', authMiddleware, async (req: AuthRequest, res: Response) =>
         where: { instanceName },
         data: {
           status: liveStatus,
-          connectedNumber: connectedNumber || connection.connectedNumber,
+          connectedNumber: finalNumber,
           lastActivity: new Date(),
         },
       });
@@ -123,10 +134,12 @@ router.get('/status', authMiddleware, async (req: AuthRequest, res: Response) =>
       data: {
         instanceName,
         status: liveStatus,
-        connectedNumber: connection.connectedNumber,
+        connectedNumber: finalNumber,
         qrCode,
         lastActivity: connection.lastActivity,
-        provider: process.env.EVOLUTION_API_URL ? 'evolution' : 'mock',
+        provider: hasEvolution ? 'evolution' : 'mock',
+        evolutionApiUrl: settings?.evolutionApiUrl || null,
+        hasEvolutionKey: Boolean(settings?.evolutionApiKey || process.env.EVOLUTION_API_KEY),
       },
     });
   } catch (error: any) {
@@ -201,20 +214,61 @@ router.post('/disconnect', authMiddleware, async (req: AuthRequest, res: Respons
     const instanceName = settings?.whatsappInstance || 'vidracaria-bot';
     const provider = createWhatsAppProvider(settings?.evolutionApiUrl, settings?.evolutionApiKey);
 
-    await provider.disconnect(instanceName);
+    try {
+      await provider.disconnect(instanceName);
+    } catch (providerErr: any) {
+      logger.warn(`Provider disconnect failed: ${providerErr.message}`);
+    }
 
-    await prisma.whatsAppConnection.updateMany({
+    const connection = await prisma.whatsAppConnection.upsert({
       where: { instanceName },
-      data: { status: 'disconnected', connectedNumber: null, lastActivity: new Date() },
+      update: { status: 'disconnected', connectedNumber: null, lastActivity: new Date() },
+      create: { instanceName, status: 'disconnected', connectedNumber: null, lastActivity: new Date() },
     });
 
     res.json({
       success: true,
       message: 'WhatsApp desconectado com sucesso.',
+      data: {
+        instanceName,
+        status: 'disconnected',
+        connectedNumber: null,
+      },
     });
   } catch (error: any) {
     logger.error('Error disconnecting WhatsApp:', error);
     res.status(500).json({ error: error.message || 'Failed to disconnect WhatsApp' });
+  }
+});
+
+// POST /api/whatsapp/simulate-connect - Simulate connection with a specific number (Demo / Test mode)
+router.post('/simulate-connect', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { number } = req.body;
+    const settings = await prisma.companySettings.findFirst();
+    const instanceName = settings?.whatsappInstance || 'vidracaria-bot';
+
+    const cleanNumber = number ? number.replace(/\D/g, '') : '5534984265379';
+    const formatted = cleanNumber.length <= 11 && !cleanNumber.startsWith('55') ? `55${cleanNumber}` : cleanNumber;
+
+    const connection = await prisma.whatsAppConnection.upsert({
+      where: { instanceName },
+      update: { status: 'connected', connectedNumber: formatted, lastActivity: new Date() },
+      create: { instanceName, status: 'connected', connectedNumber: formatted, lastActivity: new Date() },
+    });
+
+    res.json({
+      success: true,
+      message: `WhatsApp conectado com sucesso (Modo Teste: ${formatted})`,
+      data: {
+        instanceName,
+        status: 'connected',
+        connectedNumber: formatted,
+      },
+    });
+  } catch (error: any) {
+    logger.error('Error in simulate-connect:', error);
+    res.status(500).json({ error: error.message || 'Erro ao simular conexão' });
   }
 });
 

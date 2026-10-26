@@ -12,6 +12,10 @@ import {
   AlertCircle,
   Smartphone,
   ShieldCheck,
+  Server,
+  Key,
+  Save,
+  Check,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 
@@ -25,11 +29,28 @@ export default function WhatsAppConnectionPage() {
   const [testFeedback, setTestFeedback] = useState<string | null>(null);
   const [qrCountdown, setQrCountdown] = useState(35);
 
+  // Evolution API Settings Form state
+  const [evolutionApiUrl, setEvolutionApiUrl] = useState('');
+  const [evolutionApiKey, setEvolutionApiKey] = useState('');
+  const [whatsappInstance, setWhatsappInstance] = useState('vidracaria-bot');
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsFeedback, setSettingsFeedback] = useState<string | null>(null);
+
+  // Simulation Form state
+  const [simNumber, setSimNumber] = useState('');
+  const [simulating, setSimulating] = useState(false);
+
   const loadStatus = async () => {
     try {
       setLoading(true);
       const res = await api.getWhatsAppStatus();
       setStatusData(res.data);
+      if (res.data?.instanceName) {
+        setWhatsappInstance(res.data.instanceName);
+      }
+      if (res.data?.evolutionApiUrl) {
+        setEvolutionApiUrl(res.data.evolutionApiUrl);
+      }
     } catch (err) {
       console.error('Failed to load WhatsApp status:', err);
     } finally {
@@ -37,8 +58,21 @@ export default function WhatsAppConnectionPage() {
     }
   };
 
+  const loadSettings = async () => {
+    try {
+      const res = await api.getSettings();
+      if (res?.data) {
+        if (res.data.evolutionApiUrl) setEvolutionApiUrl(res.data.evolutionApiUrl);
+        if (res.data.whatsappInstance) setWhatsappInstance(res.data.whatsappInstance);
+      }
+    } catch (err) {
+      console.error('Failed to load settings:', err);
+    }
+  };
+
   useEffect(() => {
     loadStatus();
+    loadSettings();
     const interval = setInterval(loadStatus, 5000);
     return () => clearInterval(interval);
   }, []);
@@ -84,10 +118,54 @@ export default function WhatsAppConnectionPage() {
   const handleDisconnect = async () => {
     if (!confirm('Deseja realmente desconectar a instância do WhatsApp?')) return;
     try {
+      setLoading(true);
+      // Immediately reset local state for instant feedback
+      setStatusData((prev: any) => ({
+        ...prev,
+        status: 'disconnected',
+        connectedNumber: null,
+        qrCode: null,
+      }));
       await api.disconnectWhatsApp();
       await loadStatus();
     } catch (err: any) {
       alert(err.message || 'Falha ao desconectar');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveEvolutionSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setSavingSettings(true);
+      setSettingsFeedback(null);
+      await api.updateWhatsAppSettings({
+        evolutionApiUrl: evolutionApiUrl.trim(),
+        evolutionApiKey: evolutionApiKey.trim() ? evolutionApiKey : undefined,
+        whatsappInstance: whatsappInstance.trim() || 'vidracaria-bot',
+      });
+      setSettingsFeedback('Configurações da Evolution API salvas com sucesso!');
+      await loadStatus();
+    } catch (err: any) {
+      setSettingsFeedback(`Erro: ${err.message || 'Falha ao salvar'}`);
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleSimulateConnect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!simNumber.trim()) return;
+    try {
+      setSimulating(true);
+      await api.simulateConnectWhatsApp(simNumber.trim());
+      await loadStatus();
+      setSimNumber('');
+    } catch (err: any) {
+      alert(err.message || 'Erro ao simular conexão');
+    } finally {
+      setSimulating(false);
     }
   };
 
@@ -108,6 +186,7 @@ export default function WhatsAppConnectionPage() {
   };
 
   const isConnected = statusData?.status === 'connected';
+  const isMock = statusData?.provider === 'mock';
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -118,18 +197,31 @@ export default function WhatsAppConnectionPage() {
             Conexão WhatsApp
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Emparelhamento da instância Evolution API / Baileys para automação contínua
+            Emparelhamento da instância Evolution API / Baileys para automação contínua da Casa do Vidro
           </p>
         </div>
 
-        <button
-          onClick={loadStatus}
-          disabled={loading}
-          className="p-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-2 border border-slate-700/80 cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Sincronizar Status</span>
-        </button>
+        <div className="flex items-center gap-3">
+          <span
+            className={`px-3 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5 ${
+              isMock
+                ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
+            }`}
+          >
+            <Server className="w-3 h-3" />
+            {isMock ? 'Modo Demonstração (Mock)' : 'Evolution API Ativa'}
+          </span>
+
+          <button
+            onClick={loadStatus}
+            disabled={loading}
+            className="p-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-2 border border-slate-700/80 cursor-pointer transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Sincronizar</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -147,7 +239,7 @@ export default function WhatsAppConnectionPage() {
               <div>
                 <h3 className="text-sm font-bold text-white">Status da Conexão</h3>
                 <p className="text-xs text-slate-400">
-                  Instância: <span className="font-mono text-cyan-400">{statusData?.instanceName || 'vidracaria-bot'}</span>
+                  Instância: <span className="font-mono text-cyan-400">{statusData?.instanceName || whatsappInstance}</span>
                 </p>
               </div>
             </div>
@@ -170,7 +262,10 @@ export default function WhatsAppConnectionPage() {
               </div>
               <h4 className="text-sm font-bold text-white">Instância Ativa e Operando</h4>
               <p className="text-xs text-slate-300">
-                Número Conectado: <span className="font-semibold text-emerald-300 font-mono">{statusData?.connectedNumber || 'Ativo'}</span>
+                Número Conectado:{' '}
+                <span className="font-semibold text-emerald-300 font-mono">
+                  {statusData?.connectedNumber || 'Ativo'}
+                </span>
               </p>
               <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
                 O bot está pronto para responder clientes e registrar orçamentos 24 horas por dia.
@@ -178,8 +273,10 @@ export default function WhatsAppConnectionPage() {
 
               <div className="pt-2">
                 <button
+                  type="button"
                   onClick={handleDisconnect}
-                  className="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold flex items-center gap-2 mx-auto transition-colors"
+                  disabled={loading}
+                  className="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-semibold flex items-center gap-2 mx-auto transition-colors cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Desconectar Instância</span>
@@ -188,15 +285,24 @@ export default function WhatsAppConnectionPage() {
             </div>
           ) : (
             <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 text-center space-y-4">
-              <p className="text-xs text-slate-300">
-                Abra seu WhatsApp no celular &gt; <strong>Aparelhos Conectados</strong> &gt; <strong>Conectar Aparelho</strong> e aponte para o QR Code abaixo:
-              </p>
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-white">Instância Desconectada</h4>
+                <p className="text-xs text-slate-400">
+                  {isMock
+                    ? 'O sistema está em modo teste. Conecte sua Evolution API abaixo ou gere o QR Code de teste.'
+                    : 'Abra seu WhatsApp > Aparelhos Conectados > Conectar Aparelho e aponte para o QR Code:'}
+                </p>
+              </div>
 
               <div className="w-64 h-64 mx-auto bg-white p-3 rounded-2xl shadow-xl flex flex-col items-center justify-center border">
                 {statusData?.qrCode ? (
                   <>
                     <img
-                      src={statusData.qrCode.startsWith('data:') ? statusData.qrCode : `data:image/png;base64,${statusData.qrCode}`}
+                      src={
+                        statusData.qrCode.startsWith('data:')
+                          ? statusData.qrCode
+                          : `data:image/png;base64,${statusData.qrCode}`
+                      }
                       alt="Escaneie o QR Code"
                       className="w-full h-full object-contain"
                     />
@@ -213,6 +319,7 @@ export default function WhatsAppConnectionPage() {
               </div>
 
               <button
+                type="button"
                 onClick={handleConnect}
                 disabled={reconnecting}
                 className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
@@ -220,6 +327,32 @@ export default function WhatsAppConnectionPage() {
                 <RefreshCw className={`w-3.5 h-3.5 ${reconnecting ? 'animate-spin' : ''}`} />
                 <span>{reconnecting ? 'Gerando...' : 'Gerar / Atualizar QR Code'}</span>
               </button>
+
+              {/* Demo Mode helper to simulate connection */}
+              {isMock && (
+                <div className="pt-4 border-t border-slate-800/80 text-left space-y-2">
+                  <p className="text-[11px] font-medium text-amber-300 flex items-center gap-1.5">
+                    <Smartphone className="w-3.5 h-3.5" />
+                    Simular Conexão com seu Número (Demonstração):
+                  </p>
+                  <form onSubmit={handleSimulateConnect} className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Ex: 5534984265379"
+                      value={simNumber}
+                      onChange={(e) => setSimNumber(e.target.value)}
+                      className="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs font-mono focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="submit"
+                      disabled={simulating || !simNumber.trim()}
+                      className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      {simulating ? 'Conectando...' : 'Conectar'}
+                    </button>
+                  </form>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -291,12 +424,93 @@ export default function WhatsAppConnectionPage() {
           <div className="pt-4 border-t border-slate-800 space-y-2">
             <h4 className="text-xs font-semibold text-slate-200">Recomendações Operacionais</h4>
             <ul className="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
-              <li>Mantenha a VPS conectada à internet continuamente.</li>
-              <li>A Evolution API mantém a sessão salva mesmo após reinicializações.</li>
-              <li>Todas as mensagens recebidas são gravadas com auditoria e timestamp.</li>
+              <li>Mantenha a VPS / servidor conectada à internet continuamente.</li>
+              <li>A Evolution API mantém a sessão salva mesmo após reinicializações do servidor.</li>
+              <li>Todas as mensagens recebidas são gravadas com auditoria e sincronização contínua.</li>
             </ul>
           </div>
         </div>
+      </div>
+
+      {/* Evolution API Integration Form */}
+      <div className="glass-panel rounded-3xl p-6 border border-slate-800 space-y-4">
+        <div className="flex items-center gap-3 pb-3 border-b border-slate-800">
+          <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+            <Server className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-white">Servidor Evolution API (Para Conectar seu WhatsApp Real)</h3>
+            <p className="text-xs text-slate-400">
+              Configure a URL e chave da sua Evolution API hospedada em VPS para ler QR Code real e receber mensagens oficiais
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSaveEvolutionSettings} className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div>
+            <label className="block text-slate-300 font-medium mb-1">
+              URL da Evolution API
+            </label>
+            <input
+              type="text"
+              placeholder="Ex: https://evolution.seuservidor.com ou http://localhost:8080"
+              value={evolutionApiUrl}
+              onChange={(e) => setEvolutionApiUrl(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-medium mb-1">
+              Chave Global da API (API Key)
+            </label>
+            <input
+              type="password"
+              placeholder={statusData?.hasEvolutionKey ? '••••••••••••••••' : 'Chave da Evolution API'}
+              value={evolutionApiKey}
+              onChange={(e) => setEvolutionApiKey(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-medium mb-1">
+              Nome da Instância
+            </label>
+            <input
+              type="text"
+              placeholder="Ex: casadovidro-bot"
+              value={whatsappInstance}
+              onChange={(e) => setWhatsappInstance(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
+            />
+          </div>
+
+          <div className="md:col-span-3 flex items-center justify-between pt-2">
+            {settingsFeedback ? (
+              <span
+                className={`text-xs ${
+                  settingsFeedback.includes('Erro') ? 'text-rose-400' : 'text-emerald-400'
+                }`}
+              >
+                {settingsFeedback}
+              </span>
+            ) : (
+              <span className="text-[11px] text-slate-500">
+                Se você não tiver uma Evolution API configurada, o sistema permanecerá em modo de teste seguro.
+              </span>
+            )}
+
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
+            >
+              <Save className="w-4 h-4" />
+              <span>{savingSettings ? 'Salvando...' : 'Salvar Configurações da Evolution'}</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

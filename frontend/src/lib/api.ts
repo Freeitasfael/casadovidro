@@ -139,6 +139,11 @@ export const api = {
   getWhatsAppStatus: () => apiRequest('/whatsapp/status'),
   connectWhatsApp: () => apiRequest('/whatsapp/connect', { method: 'POST' }),
   disconnectWhatsApp: () => apiRequest('/whatsapp/disconnect', { method: 'POST' }),
+  simulateConnectWhatsApp: (number: string) =>
+    apiRequest('/whatsapp/simulate-connect', {
+      method: 'POST',
+      body: JSON.stringify({ number }),
+    }),
   restartWhatsApp: () => apiRequest('/whatsapp/restart', { method: 'POST' }),
   sendTestMessage: (to: string, message: string) =>
     apiRequest('/whatsapp/test-message', {

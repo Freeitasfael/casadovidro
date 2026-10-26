@@ -203,11 +203,35 @@ export class MockWhatsAppProvider implements WhatsAppProvider {
 
   async getQRCode(instanceName: string): Promise<{ qrcode: string } | null> {
     logger.info(`[MOCK] Getting QR code for: ${instanceName}`);
-    return { qrcode: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' };
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+      <rect width="200" height="200" fill="white"/>
+      <rect x="20" y="20" width="50" height="50" fill="black"/>
+      <rect x="30" y="30" width="30" height="30" fill="white"/>
+      <rect x="37" y="37" width="16" height="16" fill="black"/>
+      <rect x="130" y="20" width="50" height="50" fill="black"/>
+      <rect x="140" y="30" width="30" height="30" fill="white"/>
+      <rect x="147" y="37" width="16" height="16" fill="black"/>
+      <rect x="20" y="130" width="50" height="50" fill="black"/>
+      <rect x="30" y="140" width="30" height="30" fill="white"/>
+      <rect x="37" y="147" width="16" height="16" fill="black"/>
+      <rect x="85" y="25" width="30" height="15" fill="black"/>
+      <rect x="85" y="55" width="20" height="35" fill="black"/>
+      <rect x="25" y="85" width="35" height="20" fill="black"/>
+      <rect x="120" y="85" width="25" height="25" fill="black"/>
+      <rect x="155" y="85" width="25" height="20" fill="black"/>
+      <rect x="85" y="125" width="25" height="50" fill="black"/>
+      <rect x="125" y="125" width="50" height="25" fill="black"/>
+      <rect x="145" y="160" width="35" height="20" fill="black"/>
+    </svg>`;
+    const base64Svg = Buffer.from(svg).toString('base64');
+    return { qrcode: `data:image/svg+xml;base64,${base64Svg}` };
   }
 
   async getConnectionStatus(instanceName: string): Promise<string> {
-    return 'connected';
+    const conn = await prisma.whatsAppConnection.findUnique({
+      where: { instanceName },
+    });
+    return conn?.status || 'disconnected';
   }
 
   async sendTextMessage(instanceName: string, to: string, text: string): Promise<any> {
@@ -226,14 +250,32 @@ export class MockWhatsAppProvider implements WhatsAppProvider {
 
   async disconnect(instanceName: string): Promise<void> {
     logger.info(`[MOCK] Disconnecting: ${instanceName}`);
+    await prisma.whatsAppConnection.updateMany({
+      where: { instanceName },
+      data: {
+        status: 'disconnected',
+        connectedNumber: null,
+        lastActivity: new Date(),
+      },
+    });
   }
 
   async reconnect(instanceName: string): Promise<void> {
     logger.info(`[MOCK] Reconnecting: ${instanceName}`);
+    await prisma.whatsAppConnection.updateMany({
+      where: { instanceName },
+      data: {
+        status: 'connecting',
+        lastActivity: new Date(),
+      },
+    });
   }
 
   async getConnectedNumber(instanceName: string): Promise<string | null> {
-    return '5511999999999';
+    const conn = await prisma.whatsAppConnection.findUnique({
+      where: { instanceName },
+    });
+    return conn?.status === 'connected' ? conn.connectedNumber : null;
   }
 }
 
