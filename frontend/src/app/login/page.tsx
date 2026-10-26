@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sparkles, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
 import { api, setAuthToken } from '@/lib/api';
 
 export default function LoginPage() {
@@ -36,37 +36,177 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090d16] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background ambient lighting */}
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-blue-600/20 rounded-full blur-[128px] pointer-events-none"></div>
-      <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-cyan-500/20 rounded-full blur-[128px] pointer-events-none"></div>
+    <div
+      style={{
+        minHeight: '100vh',
+        backgroundColor: '#090d16',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
+        position: 'relative',
+        overflow: 'hidden',
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      }}
+      className="min-h-screen bg-[#090d16] flex items-center justify-center p-4 relative overflow-hidden"
+    >
+      {/* Background ambient glow circles */}
+      <div
+        style={{
+          position: 'absolute',
+          top: '20%',
+          left: '-10%',
+          width: '500px',
+          height: '500px',
+          backgroundColor: 'rgba(37, 99, 235, 0.15)',
+          borderRadius: '50%',
+          filter: 'blur(140px)',
+          pointerEvents: 'none',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          bottom: '20%',
+          right: '-10%',
+          width: '500px',
+          height: '500px',
+          backgroundColor: 'rgba(6, 182, 212, 0.15)',
+          borderRadius: '50%',
+          filter: 'blur(140px)',
+          pointerEvents: 'none',
+        }}
+      />
 
-      <div className="w-full max-w-md glass-panel p-8 sm:p-10 rounded-3xl border border-slate-700/80 shadow-2xl relative z-10">
-        <div className="text-center mb-8">
-          <div className="w-20 h-20 mx-auto rounded-2xl bg-white p-2.5 flex items-center justify-center shadow-xl shadow-blue-500/20 border border-slate-700/80 mb-4 overflow-hidden">
-            <img src="/logo.png" alt="Casa do Vidro" className="w-full h-full object-contain" />
+      {/* Main Glassmorphic Card */}
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '440px',
+          background: 'rgba(15, 23, 42, 0.85)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          borderRadius: '24px',
+          padding: '40px 32px',
+          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 40px -10px rgba(37, 99, 235, 0.2)',
+          position: 'relative',
+          zIndex: 10,
+        }}
+        className="w-full max-w-md p-8 sm:p-10 rounded-3xl border border-slate-700/80 shadow-2xl relative z-10 glass-panel"
+      >
+        {/* Brand & Logo Header */}
+        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+          <div
+            style={{
+              width: '88px',
+              height: '88px',
+              margin: '0 auto 16px auto',
+              backgroundColor: '#ffffff',
+              borderRadius: '20px',
+              padding: '10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 12px 30px rgba(37, 99, 235, 0.25)',
+              border: '1px solid rgba(255, 255, 255, 0.8)',
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src="/logo.png"
+              alt="Casa do Vidro"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                display: 'block',
+              }}
+            />
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Casa do Vidro</h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Sistema Inteligente de Atendimento WhatsApp & Gestão
+
+          <h1
+            style={{
+              fontSize: '26px',
+              fontWeight: 800,
+              color: '#ffffff',
+              letterSpacing: '-0.025em',
+              margin: '0 0 6px 0',
+            }}
+          >
+            Casa do Vidro
+          </h1>
+          <p
+            style={{
+              fontSize: '12px',
+              color: '#38bdf8',
+              fontWeight: 600,
+              letterSpacing: '0.05em',
+              textTransform: 'uppercase',
+              margin: 0,
+            }}
+          >
+            Sistema de Atendimento Inteligente
           </p>
         </div>
 
+        {/* Error Feedback */}
         {error && (
-          <div className="mb-6 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-rose-400"></span>
-            {error}
+          <div
+            style={{
+              marginBottom: '20px',
+              padding: '12px 16px',
+              borderRadius: '12px',
+              backgroundColor: 'rgba(244, 63, 94, 0.12)',
+              border: '1px solid rgba(244, 63, 94, 0.3)',
+              color: '#fda4af',
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+            }}
+          >
+            <span
+              style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                backgroundColor: '#fb7185',
+                flexShrink: 0,
+              }}
+            />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Login Form */}
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label
+              style={{
+                display: 'block',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#cbd5e1',
+                marginBottom: '6px',
+              }}
+            >
               E-mail de Acesso
             </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <Mail className="w-4 h-4" />
+            <div style={{ position: 'relative' }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  pointerEvents: 'none',
+                  color: '#64748b',
+                }}
+              >
+                <Mail style={{ width: '18px', height: '18px' }} />
               </div>
               <input
                 type="email"
@@ -74,18 +214,48 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="seu-email@vidracaria.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '12px 14px 12px 40px',
+                  borderRadius: '12px',
+                  backgroundColor: '#0f172a',
+                  border: '1px solid #334155',
+                  color: '#f8fafc',
+                  fontSize: '14px',
+                  outline: 'none',
+                  transition: 'all 0.2s',
+                }}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label
+              style={{
+                display: 'block',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#cbd5e1',
+                marginBottom: '6px',
+              }}
+            >
               Senha
             </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                <Lock className="w-4 h-4" />
+            <div style={{ position: 'relative' }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  pointerEvents: 'none',
+                  color: '#64748b',
+                }}
+              >
+                <Lock style={{ width: '18px', height: '18px' }} />
               </div>
               <input
                 type="password"
@@ -93,7 +263,18 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '12px 14px 12px 40px',
+                  borderRadius: '12px',
+                  backgroundColor: '#0f172a',
+                  border: '1px solid #334155',
+                  color: '#f8fafc',
+                  fontSize: '14px',
+                  outline: 'none',
+                  transition: 'all 0.2s',
+                }}
               />
             </div>
           </div>
@@ -101,22 +282,65 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-semibold text-sm shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 transition-all disabled:opacity-60 cursor-pointer"
+            style={{
+              width: '100%',
+              marginTop: '8px',
+              padding: '13px 20px',
+              borderRadius: '12px',
+              background: 'linear-gradient(135deg, #2563eb, #06b6d4)',
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: '14px',
+              border: 'none',
+              cursor: loading ? 'not-allowed' : 'pointer',
+              opacity: loading ? 0.7 : 1,
+              boxShadow: '0 8px 24px -4px rgba(37, 99, 235, 0.4)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              transition: 'transform 0.15s, box-shadow 0.15s',
+            }}
           >
             {loading ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              <div
+                style={{
+                  width: '20px',
+                  height: '20px',
+                  border: '2px solid #ffffff',
+                  borderTopColor: 'transparent',
+                  borderRadius: '50%',
+                  animation: 'spin 1s linear infinite',
+                }}
+              />
             ) : (
               <>
                 <span>Acessar Painel</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight style={{ width: '18px', height: '18px' }} />
               </>
             )}
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-slate-800 text-center">
-          <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+        {/* Security and Credentials Footer */}
+        <div
+          style={{
+            marginTop: '28px',
+            paddingTop: '20px',
+            borderTop: '1px solid rgba(51, 65, 85, 0.6)',
+            textAlign: 'center',
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '12px',
+              color: '#94a3b8',
+            }}
+          >
+            <ShieldCheck style={{ width: '16px', height: '16px', color: '#10b981' }} />
             <span>Ambiente Seguro com Criptografia JWT</span>
           </div>
         </div>
