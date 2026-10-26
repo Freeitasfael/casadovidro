@@ -278,8 +278,26 @@ export default function ConversasPage() {
           {/* Conversations Scrollable List */}
           <div className="flex-1 overflow-y-auto divide-y divide-slate-800/50">
             {conversations.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
-                Nenhuma conversa encontrada.
+              <div className="p-8 text-center text-xs text-slate-500 space-y-3">
+                <p>Nenhuma conversa encontrada.</p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await api.seedDemoConversation();
+                      if (res && res.conversation) {
+                        await fetchConversations();
+                        setSelectedId(res.conversation.id);
+                      }
+                    } catch (err) {
+                      console.error('Erro ao carregar demonstração:', err);
+                    }
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold text-xs flex items-center justify-center gap-2 mx-auto cursor-pointer shadow-md shadow-cyan-900/40 transition-all hover:scale-[1.02]"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Carregar Demonstração</span>
+                </button>
               </div>
             ) : (
               conversations.map((conv) => {

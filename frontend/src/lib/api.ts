@@ -108,6 +108,10 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+  seedDemoConversation: () =>
+    apiRequest('/conversations/seed-demo', {
+      method: 'POST',
+    }),
 
   // Quotes
   getQuotes: (params?: { status?: string }) => {

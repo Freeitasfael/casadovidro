@@ -271,4 +271,69 @@ router.put('/:id/client', authMiddleware, async (req: AuthRequest, res: Response
   }
 });
 
+// POST /api/conversations/seed-demo - Create demo conversation with digital presence
+router.post('/seed-demo', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const demoClient = await prisma.client.upsert({
+      where: { phone: '553433130555' },
+      update: {},
+      create: {
+        phone: '553433130555',
+        name: 'Adolfo Pereira de Souza Advocacia e Consultoria Empresarial',
+        address: 'Av. Leopoldino de Oliveira, 4100 - Sala 802',
+        neighborhood: 'Centro',
+        city: 'Uberaba',
+        metadata: {
+          category: 'Serviços Jurídicos',
+          website: 'juridicocerto.com/p/adolfopereiradesouza',
+          instagram: '@adolfopereiraadv',
+          googleMaps: 'https://maps.google.com/?q=Adolfo+Pereira+Advocacia+Uberaba',
+        },
+      },
+    });
+
+    let conv = await prisma.conversation.findFirst({
+      where: { clientId: demoClient.id },
+      include: { client: true, messages: true },
+    });
+
+    if (!conv) {
+      conv = await prisma.conversation.create({
+        data: {
+          clientId: demoClient.id,
+          state: 'NOVO',
+          aiEnabled: true,
+          lastMessageAt: new Date(),
+          unreadCount: 1,
+        },
+        include: { client: true, messages: true },
+      });
+
+      await prisma.message.createMany({
+        data: [
+          {
+            conversationId: conv.id,
+            direction: 'INCOMING',
+            type: 'TEXT',
+            content: 'Olá! Gostaria de um orçamento para fechamento de fachada em vidro laminado e porta pivotante para o nosso escritório.',
+            timestamp: new Date(Date.now() - 3600000),
+          },
+          {
+            conversationId: conv.id,
+            direction: 'OUTGOING',
+            type: 'TEXT',
+            content: 'Olá, Dr. Adolfo! Tudo bem? Será um prazer atendê-lo. Temos excelentes soluções para escritórios de alto padrão. Você já tem as medidas aproximadas do vão?',
+            timestamp: new Date(Date.now() - 1800000),
+          },
+        ],
+      });
+    }
+
+    return res.json({ success: true, conversation: conv });
+  } catch (error: any) {
+    console.error('Error seeding demo conversation:', error);
+    return res.status(500).json({ error: 'Erro ao gerar conversa demo' });
+  }
+});
+
 export default router;
