@@ -239,4 +239,36 @@ router.put('/:id/state', authMiddleware, async (req: AuthRequest, res: Response)
   }
 });
 
+// PUT /api/conversations/:id/client - Update client info and digital presence
+router.put('/:id/client', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: req.params.id },
+      include: { client: true },
+    });
+    if (!conversation || !conversation.client) {
+      return res.status(404).json({ error: 'Conversa ou cliente não encontrado' });
+    }
+
+    const { name, address, neighborhood, city, metadata } = req.body;
+    const currentMeta = (conversation.client.metadata as any) || {};
+    const updatedMeta = metadata ? { ...currentMeta, ...metadata } : currentMeta;
+
+    const updatedClient = await prisma.client.update({
+      where: { id: conversation.clientId },
+      data: {
+        ...(name !== undefined && { name }),
+        ...(address !== undefined && { address }),
+        ...(neighborhood !== undefined && { neighborhood }),
+        ...(city !== undefined && { city }),
+        metadata: updatedMeta,
+      },
+    });
+
+    return res.json({ success: true, client: updatedClient });
+  } catch (error) {
+    return res.status(500).json({ error: 'Erro ao atualizar dados do contato' });
+  }
+});
+
 export default router;

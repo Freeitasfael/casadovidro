@@ -103,6 +103,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ state }),
     }),
+  updateConversationClient: (id: string, data: any) =>
+    apiRequest(`/conversations/${id}/client`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
 
   // Quotes
   getQuotes: (params?: { status?: string }) => {
