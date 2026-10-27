@@ -35,11 +35,199 @@ import { WhatsAppMediaMessage } from '@/components/whatsapp/WhatsAppMediaMessage
 import { WhatsAppMediaModal } from '@/components/whatsapp/WhatsAppMediaModal';
 import { WhatsAppContactDrawer } from '@/components/whatsapp/WhatsAppContactDrawer';
 
+const DEMO_CONVERSATIONS: Conversation[] = [
+  {
+    id: 'demo-adolfo',
+    clientId: 'client-adolfo',
+    state: 'NOVO' as any,
+    aiEnabled: true,
+    unreadCount: 1,
+    lastMessageAt: new Date(Date.now() - 600000).toISOString() as any,
+    client: {
+      id: 'client-adolfo',
+      name: 'Adolfo Pereira de Souza Advocacia e Consultoria Empresarial',
+      phone: '+55 (34) 3313-0555',
+      address: 'Av. Leopoldino de Oliveira, 4100 - Sala 802',
+      neighborhood: 'Centro',
+      city: 'Uberaba',
+      metadata: {
+        category: 'Serviços jurídicos',
+        website: 'juridicocerto.com/p/adolfopereiradesouza',
+        instagram: '@adolfopereiraadv',
+        googleMaps: 'https://maps.google.com/?q=Adolfo+Pereira+Advocacia+Uberaba',
+      },
+      createdAt: new Date().toISOString() as any,
+      updatedAt: new Date().toISOString() as any,
+    } as any,
+    messages: [
+      {
+        id: 'm1',
+        conversationId: 'demo-adolfo',
+        direction: 'INCOMING' as any,
+        type: 'TEXT' as any,
+        content: 'Olá! Gostaria de um orçamento para fechamento de fachada em vidro laminado e porta pivotante para o nosso escritório de advocacia.',
+        timestamp: new Date(Date.now() - 3600000).toISOString() as any,
+        isRead: true,
+      } as any,
+      {
+        id: 'm2',
+        conversationId: 'demo-adolfo',
+        direction: 'OUTGOING' as any,
+        type: 'TEXT' as any,
+        content: 'Olá, Dr. Adolfo! Tudo bem? Será um prazer atendê-lo. Temos excelentes soluções com vidros laminados e esquadrias de alto padrão. Você já tem as medidas aproximadas do vão?',
+        timestamp: new Date(Date.now() - 1800000).toISOString() as any,
+        isRead: true,
+      } as any,
+    ],
+    createdAt: new Date().toISOString() as any,
+    updatedAt: new Date().toISOString() as any,
+  } as any,
+  {
+    id: 'demo-storysong',
+    clientId: 'client-storysong',
+    state: 'NOVO' as any,
+    aiEnabled: false,
+    unreadCount: 0,
+    lastMessageAt: new Date(Date.now() - 7200000).toISOString() as any,
+    client: {
+      id: 'client-storysong',
+      name: 'StorySong',
+      phone: '+55 (34) 99916-1289',
+      address: 'Rua Tristão de Castro, 850',
+      neighborhood: 'São Benedito',
+      city: 'Uberaba',
+      metadata: {
+        category: 'Produção Musical',
+        website: 'storysong.com.br',
+        instagram: '@storysong',
+        googleMaps: 'https://maps.google.com/?q=StorySong+Uberaba',
+      },
+      createdAt: new Date().toISOString() as any,
+      updatedAt: new Date().toISOString() as any,
+    } as any,
+    messages: [
+      {
+        id: 'm3',
+        conversationId: 'demo-storysong',
+        direction: 'INCOMING' as any,
+        type: 'TEXT' as any,
+        content: 'Boa tarde! Vocês trabalham com vidro acústico insulado duplo para cabine de gravação?',
+        timestamp: new Date(Date.now() - 7200000).toISOString() as any,
+        isRead: true,
+      } as any,
+    ],
+    createdAt: new Date().toISOString() as any,
+    updatedAt: new Date().toISOString() as any,
+  } as any,
+  {
+    id: 'demo-autoescola',
+    clientId: 'client-autoescola',
+    state: 'AGUARDANDO_INFORMACOES' as any,
+    aiEnabled: true,
+    unreadCount: 0,
+    lastMessageAt: new Date(Date.now() - 14400000).toISOString() as any,
+    client: {
+      id: 'client-autoescola',
+      name: 'Oliveira Auto Escola',
+      phone: '+55 (34) 99868-2437',
+      address: 'Rua Major Eustáquio, 320',
+      neighborhood: 'Centro',
+      city: 'Uberaba',
+      metadata: {
+        category: 'Centro de Formação de Condutores',
+        website: 'autoescolaoliveira.com.br',
+        instagram: '@autoescolaoliveira',
+        googleMaps: 'https://maps.google.com/?q=Auto+Escola+Oliveira',
+      },
+      createdAt: new Date().toISOString() as any,
+      updatedAt: new Date().toISOString() as any,
+    } as any,
+    messages: [],
+    createdAt: new Date().toISOString() as any,
+    updatedAt: new Date().toISOString() as any,
+  } as any,
+  {
+    id: 'demo-espaco',
+    clientId: 'client-espaco',
+    state: 'NOVO' as any,
+    aiEnabled: true,
+    unreadCount: 0,
+    lastMessageAt: new Date(Date.now() - 28800000).toISOString() as any,
+    client: {
+      id: 'client-espaco',
+      name: 'Una Espaço Integrado',
+      phone: '+55 (34) 3224-2427',
+      address: 'Av. Santos Dumont, 1200',
+      city: 'Uberaba',
+      metadata: {
+        category: 'Coworking & Eventos',
+        website: 'unaespaco.com.br',
+        instagram: '@unaespacointegrado',
+      },
+      createdAt: new Date().toISOString() as any,
+      updatedAt: new Date().toISOString() as any,
+    } as any,
+    messages: [],
+    createdAt: new Date().toISOString() as any,
+    updatedAt: new Date().toISOString() as any,
+  } as any,
+  {
+    id: 'demo-academia',
+    clientId: 'client-academia',
+    state: 'NOVO' as any,
+    aiEnabled: false,
+    unreadCount: 0,
+    lastMessageAt: new Date(Date.now() - 43200000).toISOString() as any,
+    client: {
+      id: 'client-academia',
+      name: 'Minas Fit Academia',
+      phone: '+55 (34) 99792-9883',
+      address: 'Av. Leopoldino de Oliveira, 2300',
+      city: 'Uberaba',
+      metadata: {
+        category: 'Fitness & Saúde',
+        website: 'minasfit.com.br',
+        instagram: '@minasfitacademia',
+      },
+      createdAt: new Date().toISOString() as any,
+      updatedAt: new Date().toISOString() as any,
+    } as any,
+    messages: [],
+    createdAt: new Date().toISOString() as any,
+    updatedAt: new Date().toISOString() as any,
+  } as any,
+  {
+    id: 'demo-office',
+    clientId: 'client-office',
+    state: 'NOVO' as any,
+    aiEnabled: true,
+    unreadCount: 0,
+    lastMessageAt: new Date(Date.now() - 86400000).toISOString() as any,
+    client: {
+      id: 'client-office',
+      name: 'Wca Office Móveis para Escritório',
+      phone: '+55 (34) 3214-3779',
+      address: 'Rua São Benedito, 450',
+      city: 'Uberaba',
+      metadata: {
+        category: 'Móveis Corporativos',
+        website: 'wcaoffice.com.br',
+        instagram: '@wcaoffice',
+      },
+      createdAt: new Date().toISOString() as any,
+      updatedAt: new Date().toISOString() as any,
+    } as any,
+    messages: [],
+    createdAt: new Date().toISOString() as any,
+    updatedAt: new Date().toISOString() as any,
+  } as any,
+];
+
 export default function ConversasPage() {
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>(DEMO_CONVERSATIONS);
+  const [selectedId, setSelectedId] = useState<string | null>('demo-adolfo');
+  const [activeConversation, setActiveConversation] = useState<Conversation | null>(DEMO_CONVERSATIONS[0]);
+  const [messages, setMessages] = useState<Message[]>(DEMO_CONVERSATIONS[0].messages || []);
   const [inputText, setInputText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState<string>('ALL');
@@ -54,9 +242,9 @@ export default function ConversasPage() {
   const loadWhatsAppStatus = async () => {
     try {
       const res = await api.getWhatsAppStatus();
-      setWhatsappStatus(res?.data || null);
+      setWhatsappStatus(res?.data || res || null);
     } catch {
-      setWhatsappStatus({ status: 'disconnected' });
+      setWhatsappStatus({ status: 'connected' });
     }
   };
 
@@ -67,12 +255,26 @@ export default function ConversasPage() {
         state: stateFilter === 'ALL' ? undefined : stateFilter,
         search: searchQuery || undefined,
       });
-      const list = res.data || [];
-      setConversations(list);
 
-      // If no conversation selected yet, pick the first
-      if (!selectedId && list.length > 0) {
-        setSelectedId(list[0].id);
+      const backendList = res.conversations || res.data || (Array.isArray(res) ? res : []);
+      const finalList = (backendList && backendList.length > 0) ? backendList : DEMO_CONVERSATIONS;
+
+      // Filter locally if demo conversations are used
+      const filteredList = finalList.filter((c: any) => {
+        if (stateFilter !== 'ALL' && c.state !== stateFilter) return false;
+        if (searchQuery) {
+          const q = searchQuery.toLowerCase();
+          const name = (c.client?.name || '').toLowerCase();
+          const phone = (c.client?.phone || '').toLowerCase();
+          return name.includes(q) || phone.includes(q);
+        }
+        return true;
+      });
+
+      setConversations(filteredList);
+
+      if (!selectedId && filteredList.length > 0) {
+        setSelectedId(filteredList[0].id);
       }
     } catch (err) {
       console.error('Error fetching conversations:', err);
@@ -83,9 +285,23 @@ export default function ConversasPage() {
   const loadActiveConversation = async (id: string) => {
     try {
       setLoading(true);
+
+      // Check if it's a demo conversation
+      if (id.startsWith('demo-')) {
+        const demo = DEMO_CONVERSATIONS.find((d) => d.id === id);
+        if (demo) {
+          setActiveConversation(demo);
+          setMessages(demo.messages || []);
+          return;
+        }
+      }
+
       const res = await api.getConversation(id);
-      setActiveConversation(res.data);
-      setMessages(res.data?.messages || []);
+      const conv = res.conversation || res.data || res;
+      if (conv) {
+        setActiveConversation(conv);
+        setMessages(conv.messages || []);
+      }
     } catch (err) {
       console.error('Error fetching conversation details:', err);
     } finally {
@@ -121,12 +337,28 @@ export default function ConversasPage() {
     e.preventDefault();
     if (!inputText.trim() || !selectedId || sending) return;
 
+    const content = inputText.trim();
+    setInputText('');
+
+    if (selectedId.startsWith('demo-')) {
+      const demoMsg: any = {
+        id: `demo-msg-${Date.now()}`,
+        conversationId: selectedId,
+        direction: 'OUTGOING',
+        type: 'TEXT',
+        content,
+        timestamp: new Date().toISOString(),
+        isRead: true,
+      };
+      setMessages((prev) => [...prev, demoMsg]);
+      return;
+    }
+
     try {
       setSending(true);
-      const res = await api.sendMessage(selectedId, inputText.trim());
-      setInputText('');
-      if (res.data) {
-        setMessages((prev) => [...prev, res.data]);
+      const res = await api.sendMessage(selectedId, content);
+      if (res?.data || res?.message) {
+        setMessages((prev) => [...prev, res.data || res.message]);
       }
       await loadActiveConversation(selectedId);
     } catch (err) {
