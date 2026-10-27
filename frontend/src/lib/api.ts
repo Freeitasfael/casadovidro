@@ -121,6 +121,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ clientMessage }),
     }),
+  chatWithAi: (id: string, message: string, role: 'client' | 'admin' = 'client') =>
+    apiRequest(`/conversations/${id}/chat-with-ai`, {
+      method: 'POST',
+      body: JSON.stringify({ message, role }),
+    }),
 
   // Quotes
   getQuotes: (params?: { status?: string }) => {

@@ -279,6 +279,8 @@ export default function ConversasPage() {
   const [sending, setSending] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [simulationToast, setSimulationToast] = useState<string | null>(null);
+  const [isClientMode, setIsClientMode] = useState(true);
+  const [aiTyping, setAiTyping] = useState(false);
   const [previewMediaUrl, setPreviewMediaUrl] = useState<string | null>(null);
   const [showDrawer, setShowDrawer] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
@@ -470,13 +472,95 @@ export default function ConversasPage() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !selectedId || sending) return;
+    if (!inputText.trim() || !selectedId || sending || aiTyping) return;
 
     const content = inputText.trim();
     setInputText('');
 
+    // ========================================================
+    // CASO 1: CONVERSAR COM A IA (MODO CLIENTE)
+    // ========================================================
+    if (isClientMode) {
+      // 1. Inserir a mensagem do usuário imediatamente no chat (INCOMING)
+      const userMsg: Message = {
+        id: `user-msg-${Date.now()}`,
+        conversationId: selectedId,
+        direction: 'INCOMING',
+        type: 'TEXT',
+        content,
+        timestamp: new Date().toISOString(),
+        isRead: true,
+      };
+
+      setMessages((prev) => [...prev, userMsg]);
+      setAiTyping(true);
+
+      let aiReplyText = '';
+      let updatedConvObj: any = null;
+
+      // 2. Se for conversa real do backend, tentar o endpoint chatWithAi
+      if (!selectedId.startsWith('demo-')) {
+        try {
+          const res = await api.chatWithAi(selectedId, content, 'client');
+          if (res?.aiResponse?.content) {
+            aiReplyText = res.aiResponse.content;
+            updatedConvObj = res.conversation;
+          }
+        } catch (err) {
+          console.warn('Backend chat-with-ai error, using intelligent glazier AI fallback:', err);
+        }
+      }
+
+      // 3. Fallback inteligente de atendimento da Casa do Vidro se offline/demo
+      if (!aiReplyText) {
+        const lower = content.toLowerCase();
+        if (lower.includes('box') || lower.includes('banheiro')) {
+          aiReplyText = 'Ótima escolha! Para o box de banheiro na Casa do Vidro, trabalhamos com vidro temperado 8mm certificado de alta segurança (incolor, fumê, verde ou jateado). Para calcularmos a prévia: qual a largura aproximada do seu vão e você prefere modelo frontal de correr ou de canto em L? 😊';
+        } else if (lower.includes('espelho')) {
+          aiReplyText = 'Excelente! Nossos espelhos são de alta definição (prata cristal 4mm Cebrace/Guardian), com opção de bisotê elegante ou lapidação reta. Qual seria a medida aproximada e o cômodo onde será instalado? 🪞';
+        } else if (lower.includes('janela') || lower.includes('porta') || lower.includes('esquadria')) {
+          aiReplyText = 'Perfeito! Para portas e janelas em vidro temperado ou esquadrias de alumínio Linha Suprema/Gold: você já possui as medidas aproximadas dos vãos ou gostaria de agendar uma visita técnica de medição no local? 📐';
+        } else if (lower.includes('preço') || lower.includes('valor') || lower.includes('quanto custa') || lower.includes('orçamento') || lower.includes('quanto fica')) {
+          aiReplyText = 'Com certeza! Elaboramos seu orçamento personalizado com os melhores valores da região. Para calcularmos o valor exato: qual o tipo de vidro desejado (temperado ou laminado) e você tem as medidas aproximadas da largura e altura?';
+        } else if (lower.includes('prazo') || lower.includes('entrega') || lower.includes('instala')) {
+          aiReplyText = 'Nosso prazo padrão de fabricação e instalação para vidros temperados é de 5 a 7 dias úteis após a confirmação das medidas técnicas, com equipe própria e garantia total de 1 ano. ⏱️';
+        } else if (lower.includes('sim') || lower.includes('pode') || lower.includes('confirma') || lower.includes('agendar') || lower.includes('visita')) {
+          aiReplyText = 'Perfeito! Anotei a confirmação. Nosso especialista técnico levará as amostras de vidro e acabamento no horário agendado para conferir prumos e medidas exatas. Qualquer outra dúvida, estou à disposição! ✨';
+        } else if (lower.includes('olá') || lower.includes('oi') || lower.includes('bom dia') || lower.includes('boa tarde')) {
+          aiReplyText = 'Olá! 👋 Seja bem-vindo(a) à Casa do Vidro! É um prazer falar com você. Você gostaria de solicitar um orçamento novo ou tirar dúvidas sobre algum serviço de vidro e esquadrias?';
+        } else {
+          aiReplyText = `Entendido! Registrei sua solicitação sobre "${content}". Na Casa do Vidro somos especialistas em vidros temperados, espelhos bisotados, box de banheiro, fachadas e esquadrias de alumínio. Você gostaria que eu gerasse a prévia do orçamento ou prefere agendar uma visita técnica?`;
+        }
+      }
+
+      // 4. Delay realista de digitação (700ms) para sensação natural
+      setTimeout(() => {
+        const aiMsg: Message = {
+          id: `ai-msg-${Date.now()}`,
+          conversationId: selectedId,
+          direction: 'OUTGOING',
+          type: 'TEXT',
+          content: aiReplyText,
+          timestamp: new Date().toISOString(),
+          isRead: true,
+        };
+
+        setMessages((prev) => [...prev, aiMsg]);
+        setAiTyping(false);
+
+        if (updatedConvObj) {
+          setActiveConversation(updatedConvObj);
+        }
+      }, 700);
+
+      return;
+    }
+
+    // ========================================================
+    // CASO 2: ENVIAR COMO ATENDENTE HUMANO (OUTGOING SEM RESPOSTA IA)
+    // ========================================================
     if (selectedId.startsWith('demo-')) {
-      const demoMsg: any = {
+      const demoMsg: Message = {
         id: `demo-msg-${Date.now()}`,
         conversationId: selectedId,
         direction: 'OUTGOING',
@@ -903,7 +987,49 @@ export default function ConversasPage() {
                   );
                 })
               )}
+
+              {/* Indicador de Digitação da IA */}
+              {aiTyping && (
+                <div className="flex flex-col items-start animate-in fade-in duration-200">
+                  <div className="bg-slate-800 text-slate-200 rounded-2xl rounded-tl-none p-3 px-4 border border-slate-700/80 flex items-center gap-2.5 text-xs shadow-md">
+                    <Bot className="w-4 h-4 text-cyan-400 animate-pulse" />
+                    <span className="text-slate-400 font-mono text-[11px]">IA Casa do Vidro está digitando</span>
+                    <span className="flex items-center gap-1 ml-1">
+                      <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
+                      <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce [animation-delay:-0.15s]" />
+                      <span className="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-bounce" />
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <div ref={messagesEndRef} />
+            </div>
+
+            {/* Barra Interativa de Modo: Falar com IA vs Atendente */}
+            <div className="px-3.5 py-1.5 bg-slate-900/90 border-t border-slate-800/80 flex items-center justify-between text-[11px] gap-2 flex-wrap">
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className={`w-2 h-2 rounded-full ${isClientMode ? 'bg-cyan-400 animate-pulse' : 'bg-amber-400'}`} />
+                <span>
+                  {isClientMode ? (
+                    <>Modo: <strong className="text-cyan-400">Cliente (Falar com a IA)</strong> — Digite e a IA responderá em tempo real</>
+                  ) : (
+                    <>Modo: <strong className="text-amber-400">Atendente Humano</strong> — Envia mensagens manuais</>
+                  )}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsClientMode(!isClientMode)}
+                className={`px-2.5 py-0.5 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer ${
+                  isClientMode
+                    ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30 hover:bg-cyan-500/20'
+                    : 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
+                }`}
+                title="Clique para alternar o modo"
+              >
+                {isClientMode ? 'Mudar para Atendente' : 'Mudar para Falar com a IA'}
+              </button>
             </div>
 
             {/* Input Form */}
@@ -922,18 +1048,19 @@ export default function ConversasPage() {
               <input
                 type="text"
                 placeholder={
-                  activeConversation.aiEnabled
-                    ? 'IA respondendo... (digite para enviar manualmente)'
-                    : 'Digite uma mensagem...'
+                  isClientMode
+                    ? 'Fale com a IA da Casa do Vidro (ex: Gostaria de um orçamento de box até o teto)...'
+                    : 'Digite uma mensagem manual como atendente...'
                 }
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                className="flex-1 bg-slate-800/80 border border-slate-700/80 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-all"
+                disabled={aiTyping}
+                className="flex-1 bg-slate-800/80 border border-slate-700/80 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-all disabled:opacity-60"
               />
 
               <button
                 type="submit"
-                disabled={!inputText.trim() || sending}
+                disabled={!inputText.trim() || sending || aiTyping}
                 className="px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md shadow-cyan-600/30 cursor-pointer"
               >
                 <span className="hidden xs:inline sm:inline">Enviar</span>

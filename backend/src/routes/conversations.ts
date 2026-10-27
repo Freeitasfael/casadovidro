@@ -432,4 +432,135 @@ router.post('/:id/simulate-step', authMiddleware, async (req: AuthRequest, res: 
   }
 });
 
+// POST /api/conversations/:id/chat-with-ai - Interactive chat with AI
+router.post('/:id/chat-with-ai', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const { message, role = 'client' } = req.body;
+    if (!message || !message.trim()) {
+      return res.status(400).json({ error: 'Mensagem não pode ser vazia' });
+    }
+
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: req.params.id },
+      include: { client: true, messages: { orderBy: { timestamp: 'asc' } } },
+    });
+
+    if (!conversation) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    // 1. If role is admin (human), save outgoing without calling AI
+    if (role === 'admin') {
+      const outgoingMsg = await prisma.message.create({
+        data: {
+          conversationId: conversation.id,
+          direction: 'OUTGOING',
+          type: 'TEXT',
+          content: message.trim(),
+          timestamp: new Date(),
+          isRead: true,
+        },
+      });
+
+      return res.json({ success: true, message: outgoingMsg });
+    }
+
+    // 2. Client message: save incoming
+    const incomingMsg = await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        direction: 'INCOMING',
+        type: 'TEXT',
+        content: message.trim(),
+        timestamp: new Date(),
+        isRead: true,
+      },
+    });
+
+    // 3. Process with ConversationMachine
+    let aiResponseText = '';
+    let newState = conversation.state;
+
+    try {
+      const result = await conversationMachine.processIncomingMessage(
+        conversation.id,
+        message.trim(),
+        'TEXT',
+        false
+      );
+
+      if (result.response) {
+        aiResponseText = result.response;
+      }
+      if (result.newState) {
+        newState = result.newState;
+      }
+    } catch (procErr) {
+      console.warn('FSM processIncomingMessage error, using direct AI fallback:', procErr);
+    }
+
+    // 4. Fallback if FSM didn't return text (guarantee response!)
+    if (!aiResponseText) {
+      const settings = await prisma.companySettings.findFirst();
+      const companyName = settings?.companyName || 'Casa do Vidro';
+      const lower = message.toLowerCase();
+
+      if (lower.includes('box') || lower.includes('banheiro')) {
+        aiResponseText = `Ótima escolha! Para o box de banheiro na ${companyName}, trabalhamos com vidro temperado 8mm certificado de alta segurança (incolor, fumê, verde ou jateado). Para calcularmos a prévia: qual a largura aproximada do seu vão e você prefere modelo frontal de correr ou de canto em L? 😊`;
+        newState = 'EM_TRIAGEM' as any;
+      } else if (lower.includes('espelho')) {
+        aiResponseText = `Excelente! Nossos espelhos são de alta definição (prata cristal 4mm Cebrace/Guardian), com opção de bisotê elegante ou lapidação reta. Qual seria a medida aproximada e o cômodo onde será instalado? 🪞`;
+        newState = 'EM_TRIAGEM' as any;
+      } else if (lower.includes('janela') || lower.includes('porta') || lower.includes('esquadria')) {
+        aiResponseText = `Perfeito! Para portas e janelas em vidro temperado ou esquadrias de alumínio Linha Suprema/Gold: você já possui as medidas aproximadas dos vãos ou gostaria de agendar uma visita técnica de medição no local? 📐`;
+        newState = 'EM_TRIAGEM' as any;
+      } else if (lower.includes('preço') || lower.includes('valor') || lower.includes('quanto custa') || lower.includes('orçamento')) {
+        aiResponseText = `Com certeza! Elaboramos seu orçamento personalizado com os melhores valores da região. Para calcularmos o valor exato: qual o tipo de vidro desejado (temperado ou laminado) e você tem as medidas aproximadas da largura e altura?`;
+        newState = 'EM_TRIAGEM' as any;
+      } else if (lower.includes('prazo') || lower.includes('entrega') || lower.includes('instala')) {
+        aiResponseText = `Nosso prazo padrão de fabricação e instalação para vidros temperados é de 5 a 7 dias úteis após a confirmação das medidas técnicas, com equipe própria e garantia total de 1 ano. ⏱️`;
+      } else {
+        aiResponseText = `Recebi sua mensagem! 👍 Na ${companyName} somos especialistas em vidros temperados, espelhos, box de banheiro, fachadas e esquadrias de alto padrão. Como posso te ajudar com seu projeto ou orçamento hoje?`;
+      }
+    }
+
+    // 5. Save outgoing AI message
+    const outgoingMsg = await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        direction: 'OUTGOING',
+        type: 'TEXT',
+        content: aiResponseText,
+        timestamp: new Date(Date.now() + 500),
+        isRead: true,
+      },
+    });
+
+    // 6. Update conversation state and lastMessageAt
+    await prisma.conversation.update({
+      where: { id: conversation.id },
+      data: {
+        state: newState,
+        lastMessageAt: new Date(),
+        unreadCount: 0,
+      },
+    });
+
+    const updatedConv = await prisma.conversation.findUnique({
+      where: { id: conversation.id },
+      include: { client: true, messages: { orderBy: { timestamp: 'asc' } } },
+    });
+
+    return res.json({
+      success: true,
+      incomingMessage: incomingMsg,
+      aiResponse: outgoingMsg,
+      conversation: updatedConv,
+    });
+  } catch (error: any) {
+    console.error('Error in chat-with-ai:', error);
+    return res.status(500).json({ error: 'Erro ao conversar com a IA: ' + error.message });
+  }
+});
+
 export default router;
