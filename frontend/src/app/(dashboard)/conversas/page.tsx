@@ -22,7 +22,6 @@ import {
   ArrowLeft,
   Download,
   Info,
-  Globe,
   Wifi,
   WifiOff,
   Sliders,
@@ -38,24 +37,18 @@ import { WhatsAppContactDrawer } from '@/components/whatsapp/WhatsAppContactDraw
 
 const DEMO_CONVERSATIONS: Conversation[] = [
   {
-    id: 'demo-adolfo',
-    clientId: 'client-adolfo',
+    id: 'demo-mariana',
+    clientId: 'client-mariana',
     state: 'NOVO' as any,
     aiEnabled: true,
     unreadCount: 1,
     lastMessageAt: new Date(Date.now() - 600000).toISOString() as any,
     client: {
-      id: 'client-adolfo',
-      name: 'Adolfo Pereira de Souza Advocacia e Consultoria Empresarial',
-      phone: '+55 (34) 3313-0555',
-      address: 'Av. Leopoldino de Oliveira, 4100 - Sala 802',
-      neighborhood: 'Centro',
-      city: 'Uberaba',
+      id: 'client-mariana',
+      name: 'Mariana Souza',
+      phone: '+55 (34) 99124-5582',
       metadata: {
-        category: 'Serviços jurídicos',
-        website: 'juridicocerto.com/p/adolfopereiradesouza',
-        instagram: '@adolfopereiraadv',
-        googleMaps: 'https://maps.google.com/?q=Adolfo+Pereira+Advocacia+Uberaba',
+        notes: 'Interesse em Box Blindex até o teto para suíte e espelho bisotado.',
       },
       createdAt: new Date().toISOString() as any,
       updatedAt: new Date().toISOString() as any,
@@ -63,19 +56,19 @@ const DEMO_CONVERSATIONS: Conversation[] = [
     messages: [
       {
         id: 'm1',
-        conversationId: 'demo-adolfo',
+        conversationId: 'demo-mariana',
         direction: 'INCOMING' as any,
         type: 'TEXT' as any,
-        content: 'Olá! Gostaria de um orçamento para fechamento de fachada em vidro laminado e porta pivotante para o nosso escritório de advocacia.',
+        content: 'Olá! Gostaria de um orçamento para box de banheiro até o teto e um espelho grande para a suíte.',
         timestamp: new Date(Date.now() - 3600000).toISOString() as any,
         isRead: true,
       } as any,
       {
         id: 'm2',
-        conversationId: 'demo-adolfo',
+        conversationId: 'demo-mariana',
         direction: 'OUTGOING' as any,
         type: 'TEXT' as any,
-        content: 'Olá, Dr. Adolfo! Tudo bem? Será um prazer atendê-lo. Temos excelentes soluções com vidros laminados e esquadrias de alto padrão. Você já tem as medidas aproximadas do vão?',
+        content: 'Olá Mariana, tudo bem? Perfeito! Trabalhamos com vidro temperado 8mm incolor ou fumê de alta segurança. Você já tem as medidas aproximadas do box?',
         timestamp: new Date(Date.now() - 1800000).toISOString() as any,
         isRead: true,
       } as any,
@@ -84,24 +77,18 @@ const DEMO_CONVERSATIONS: Conversation[] = [
     updatedAt: new Date().toISOString() as any,
   } as any,
   {
-    id: 'demo-storysong',
-    clientId: 'client-storysong',
-    state: 'NOVO' as any,
+    id: 'demo-carlos',
+    clientId: 'client-carlos',
+    state: 'EM_TRIAGEM' as any,
     aiEnabled: false,
     unreadCount: 0,
     lastMessageAt: new Date(Date.now() - 7200000).toISOString() as any,
     client: {
-      id: 'client-storysong',
-      name: 'StorySong',
-      phone: '+55 (34) 99916-1289',
-      address: 'Rua Tristão de Castro, 850',
-      neighborhood: 'São Benedito',
-      city: 'Uberaba',
+      id: 'client-carlos',
+      name: 'Carlos Eduardo',
+      phone: '+55 (34) 99876-1144',
       metadata: {
-        category: 'Produção Musical',
-        website: 'storysong.com.br',
-        instagram: '@storysong',
-        googleMaps: 'https://maps.google.com/?q=StorySong+Uberaba',
+        notes: 'Fechamento de sacada em vidro laminado e guarda-corpo.',
       },
       createdAt: new Date().toISOString() as any,
       updatedAt: new Date().toISOString() as any,
@@ -109,11 +96,20 @@ const DEMO_CONVERSATIONS: Conversation[] = [
     messages: [
       {
         id: 'm3',
-        conversationId: 'demo-storysong',
+        conversationId: 'demo-carlos',
         direction: 'INCOMING' as any,
         type: 'TEXT' as any,
-        content: 'Boa tarde! Vocês trabalham com vidro acústico insulado duplo para cabine de gravação?',
+        content: 'Boa tarde! Vocês trabalham com fechamento de sacada articulado e guarda-corpo?',
         timestamp: new Date(Date.now() - 7200000).toISOString() as any,
+        isRead: true,
+      } as any,
+      {
+        id: 'm4',
+        conversationId: 'demo-carlos',
+        direction: 'OUTGOING' as any,
+        type: 'TEXT' as any,
+        content: 'Boa tarde Carlos! Sim, temos o sistema Reiki de envidraçamento de sacada. Podemos agendar uma medição técnica sem compromisso no seu condomínio.',
+        timestamp: new Date(Date.now() - 3600000).toISOString() as any,
         isRead: true,
       } as any,
     ],
@@ -121,24 +117,18 @@ const DEMO_CONVERSATIONS: Conversation[] = [
     updatedAt: new Date().toISOString() as any,
   } as any,
   {
-    id: 'demo-autoescola',
-    clientId: 'client-autoescola',
+    id: 'demo-fernanda',
+    clientId: 'client-fernanda',
     state: 'AGUARDANDO_INFORMACOES' as any,
     aiEnabled: true,
     unreadCount: 0,
     lastMessageAt: new Date(Date.now() - 14400000).toISOString() as any,
     client: {
-      id: 'client-autoescola',
-      name: 'Oliveira Auto Escola',
-      phone: '+55 (34) 99868-2437',
-      address: 'Rua Major Eustáquio, 320',
-      neighborhood: 'Centro',
-      city: 'Uberaba',
+      id: 'client-fernanda',
+      name: 'Fernanda Santos',
+      phone: '+55 (34) 99233-8790',
       metadata: {
-        category: 'Centro de Formação de Condutores',
-        website: 'autoescolaoliveira.com.br',
-        instagram: '@autoescolaoliveira',
-        googleMaps: 'https://maps.google.com/?q=Auto+Escola+Oliveira',
+        notes: 'Porta de correr 4 folhas em vidro temperado 10mm.',
       },
       createdAt: new Date().toISOString() as any,
       updatedAt: new Date().toISOString() as any,
@@ -148,22 +138,18 @@ const DEMO_CONVERSATIONS: Conversation[] = [
     updatedAt: new Date().toISOString() as any,
   } as any,
   {
-    id: 'demo-espaco',
-    clientId: 'client-espaco',
+    id: 'demo-lucas',
+    clientId: 'client-lucas',
     state: 'NOVO' as any,
     aiEnabled: true,
     unreadCount: 0,
     lastMessageAt: new Date(Date.now() - 28800000).toISOString() as any,
     client: {
-      id: 'client-espaco',
-      name: 'Una Espaço Integrado',
-      phone: '+55 (34) 3224-2427',
-      address: 'Av. Santos Dumont, 1200',
-      city: 'Uberaba',
+      id: 'client-lucas',
+      name: 'Lucas Mendes',
+      phone: '+55 (34) 98845-6621',
       metadata: {
-        category: 'Coworking & Eventos',
-        website: 'unaespaco.com.br',
-        instagram: '@unaespacointegrado',
+        notes: 'Cobertura de vidro laminado refletivo para área gourmet.',
       },
       createdAt: new Date().toISOString() as any,
       updatedAt: new Date().toISOString() as any,
@@ -173,47 +159,18 @@ const DEMO_CONVERSATIONS: Conversation[] = [
     updatedAt: new Date().toISOString() as any,
   } as any,
   {
-    id: 'demo-academia',
-    clientId: 'client-academia',
+    id: 'demo-renata',
+    clientId: 'client-renata',
     state: 'NOVO' as any,
     aiEnabled: false,
     unreadCount: 0,
     lastMessageAt: new Date(Date.now() - 43200000).toISOString() as any,
     client: {
-      id: 'client-academia',
-      name: 'Minas Fit Academia',
-      phone: '+55 (34) 99792-9883',
-      address: 'Av. Leopoldino de Oliveira, 2300',
-      city: 'Uberaba',
+      id: 'client-renata',
+      name: 'Renata Ribeiro',
+      phone: '+55 (34) 99612-4433',
       metadata: {
-        category: 'Fitness & Saúde',
-        website: 'minasfit.com.br',
-        instagram: '@minasfitacademia',
-      },
-      createdAt: new Date().toISOString() as any,
-      updatedAt: new Date().toISOString() as any,
-    } as any,
-    messages: [],
-    createdAt: new Date().toISOString() as any,
-    updatedAt: new Date().toISOString() as any,
-  } as any,
-  {
-    id: 'demo-office',
-    clientId: 'client-office',
-    state: 'NOVO' as any,
-    aiEnabled: true,
-    unreadCount: 0,
-    lastMessageAt: new Date(Date.now() - 86400000).toISOString() as any,
-    client: {
-      id: 'client-office',
-      name: 'Wca Office Móveis para Escritório',
-      phone: '+55 (34) 3214-3779',
-      address: 'Rua São Benedito, 450',
-      city: 'Uberaba',
-      metadata: {
-        category: 'Móveis Corporativos',
-        website: 'wcaoffice.com.br',
-        instagram: '@wcaoffice',
+        notes: 'Porta pivotante com puxador inox e vidro acidato.',
       },
       createdAt: new Date().toISOString() as any,
       updatedAt: new Date().toISOString() as any,
@@ -226,7 +183,7 @@ const DEMO_CONVERSATIONS: Conversation[] = [
 
 export default function ConversasPage() {
   const [conversations, setConversations] = useState<Conversation[]>(DEMO_CONVERSATIONS);
-  const [selectedId, setSelectedId] = useState<string | null>('demo-adolfo');
+  const [selectedId, setSelectedId] = useState<string | null>('demo-mariana');
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(DEMO_CONVERSATIONS[0]);
   const [messages, setMessages] = useState<Message[]>(DEMO_CONVERSATIONS[0].messages || []);
   const [inputText, setInputText] = useState('');
@@ -427,7 +384,7 @@ export default function ConversasPage() {
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Gerencie o pareamento, o atendimento inteligente com IA e a presença digital dos clientes em tempo real
+              Gerencie o pareamento, o atendimento inteligente com IA e as conversas em tempo real
             </p>
           </div>
         </div>
@@ -601,9 +558,6 @@ export default function ConversasPage() {
                         <span className="text-[9px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-cyan-400 border border-slate-700/80">
                           {conv.state.replace('_', ' ')}
                         </span>
-                        {meta.website && (
-                          <Globe className="w-3 h-3 text-blue-400 shrink-0" title="Possui Website" />
-                        )}
                         {conv.unreadCount > 0 && (
                           <span className="ml-auto bg-cyan-500 text-slate-950 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
                             {conv.unreadCount}
@@ -648,17 +602,12 @@ export default function ConversasPage() {
                       {activeConversation.client?.name || 'Cliente WhatsApp'}
                     </h3>
                     <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-cyan-400 border border-cyan-500/30 font-semibold shrink-0">
-                      {(activeConversation.client?.metadata as any)?.category || 'Vidraçaria & Esquadrias'}
+                      Cliente Casa do Vidro
                     </span>
                   </div>
                   <p className="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1.5 mt-0.5 font-mono truncate">
                     <Phone className="w-3 h-3 text-cyan-400 shrink-0" />
                     <span className="truncate">{activeConversation.client?.phone}</span>
-                    {activeConversation.client?.city && (
-                      <span className="hidden md:inline text-slate-500 font-sans">
-                        • {activeConversation.client.city}
-                      </span>
-                    )}
                     <button
                       type="button"
                       onClick={() => setShowDrawer(true)}
@@ -702,7 +651,7 @@ export default function ConversasPage() {
                       ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                       : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
                   }`}
-                  title="Abrir painel de informações e presença digital"
+                  title="Abrir dados do contato"
                 >
                   <Info className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline">Info</span>
@@ -811,12 +760,12 @@ export default function ConversasPage() {
             <Bot className="w-12 h-12 text-slate-600 mb-3" />
             <p className="text-sm font-medium text-slate-300">Nenhuma conversa selecionada</p>
             <p className="text-xs text-slate-500 mt-1 max-w-sm">
-              Selecione uma conversa na lista à esquerda para interagir, ver a presença digital ou assumir o atendimento.
+              Selecione uma conversa na lista à esquerda para interagir, ver os dados do contato ou assumir o atendimento.
             </p>
           </div>
         )}
 
-        {/* Right Column: Contact Drawer (Presença Digital, Mídia, Links & Docs) */}
+        {/* Right Column: Contact Drawer (Dados do Contato, Mídia, Links & Docs) */}
         {activeConversation && (
           <WhatsAppContactDrawer
             isOpen={showDrawer}

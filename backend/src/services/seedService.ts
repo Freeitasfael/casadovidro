@@ -10,19 +10,13 @@ export async function seedDemoDataIfEmpty() {
 
     logger.info('🌱 Empty database detected - seeding initial demo contacts and conversations...');
 
-    // 1. Client 1: Adolfo Pereira
+    // 1. Client 1: Mariana Souza
     const client1 = await prisma.client.create({
       data: {
-        phone: '553433130555',
-        name: 'Adolfo Pereira de Souza Advocacia e Consultoria Empresarial',
-        address: 'Av. Leopoldino de Oliveira, 4100 - Sala 802',
-        neighborhood: 'Centro',
-        city: 'Uberaba',
+        phone: '5534991245582',
+        name: 'Mariana Souza',
         metadata: {
-          category: 'Serviços Jurídicos',
-          website: 'juridicocerto.com/p/adolfopereiradesouza',
-          instagram: '@adolfopereiraadv',
-          googleMaps: 'https://maps.google.com/?q=Adolfo+Pereira+Advocacia+Uberaba',
+          notes: 'Interesse em Box Blindex até o teto para suíte e espelho bisotado.',
         },
       },
     });
@@ -43,32 +37,26 @@ export async function seedDemoDataIfEmpty() {
           conversationId: conv1.id,
           direction: 'INCOMING',
           type: 'TEXT',
-          content: 'Olá! Gostaria de um orçamento para fechamento de fachada em vidro laminado e porta pivotante para o nosso escritório.',
+          content: 'Olá! Gostaria de um orçamento para box de banheiro até o teto e um espelho grande para a suíte.',
           timestamp: new Date(Date.now() - 3600000),
         },
         {
           conversationId: conv1.id,
           direction: 'OUTGOING',
           type: 'TEXT',
-          content: 'Olá, Dr. Adolfo! Tudo bem? Será um prazer atendê-lo. Temos excelentes soluções para escritórios de alto padrão. Você já tem as medidas aproximadas do vão?',
+          content: 'Olá Mariana, tudo bem? Perfeito! Trabalhamos com vidro temperado 8mm de alta segurança. Você tem as medidas aproximadas do box?',
           timestamp: new Date(Date.now() - 1800000),
         },
       ],
     });
 
-    // 2. Client 2: StorySong
+    // 2. Client 2: Carlos Eduardo
     const client2 = await prisma.client.create({
       data: {
-        phone: '5534999161289',
-        name: 'StorySong Estúdio',
-        address: 'Rua Tristão de Castro, 850',
-        neighborhood: 'São Benedito',
-        city: 'Uberaba',
+        phone: '5534998761144',
+        name: 'Carlos Eduardo',
         metadata: {
-          category: 'Produção Musical & Áudio',
-          website: 'storysong.com.br',
-          instagram: '@storysong.studio',
-          googleMaps: 'https://maps.google.com/?q=StorySong+Uberaba',
+          notes: 'Fechamento de sacada em vidro laminado e guarda-corpo.',
         },
       },
     });
@@ -89,25 +77,26 @@ export async function seedDemoDataIfEmpty() {
           conversationId: conv2.id,
           direction: 'INCOMING',
           type: 'TEXT',
-          content: 'Boa tarde! Vocês trabalham com vidro duplo acústico para cabine de gravação?',
+          content: 'Boa tarde! Vocês trabalham com fechamento de sacada articulado e guarda-corpo?',
           timestamp: new Date(Date.now() - 7200000),
+        },
+        {
+          conversationId: conv2.id,
+          direction: 'OUTGOING',
+          type: 'TEXT',
+          content: 'Boa tarde Carlos! Sim, temos o sistema Reiki de envidraçamento de sacada. Podemos agendar uma medição técnica sem compromisso no seu condomínio.',
+          timestamp: new Date(Date.now() - 3600000),
         },
       ],
     });
 
-    // 3. Client 3: Oliveira Auto Escola
+    // 3. Client 3: Oliveira Condomínios
     const client3 = await prisma.client.create({
       data: {
         phone: '5534998682437',
-        name: 'Oliveira Auto Escola',
-        address: 'Rua Major Eustáquio, 320',
-        neighborhood: 'Centro',
-        city: 'Uberaba',
+        name: 'Oliveira Condomínios',
         metadata: {
-          category: 'Centro de Formação de Condutores',
-          website: 'autoescolaoliveira.com.br',
-          instagram: '@autoescolaoliveira',
-          googleMaps: 'https://maps.google.com/?q=Auto+Escola+Oliveira',
+          notes: 'Manutenção de molas de piso e portas de vidro temperado.',
         },
       },
     });
