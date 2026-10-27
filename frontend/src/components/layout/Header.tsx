@@ -2,11 +2,15 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Bell, Check, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Bell, Check, Wifi, WifiOff, Menu } from 'lucide-react';
 import { api } from '@/lib/api';
 import { NotificationItem } from '@/types';
 
-export function Header() {
+interface HeaderProps {
+  onOpenMobileMenu?: () => void;
+}
+
+export function Header({ onOpenMobileMenu }: HeaderProps) {
   const [whatsappConnected, setWhatsappConnected] = useState<boolean | null>(null);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -57,23 +61,39 @@ export function Header() {
   };
 
   return (
-    <header className="h-16 glass-panel border-b border-slate-800/80 px-6 flex items-center justify-between sticky top-0 z-20">
-        <h1 className="text-base font-semibold text-slate-100 flex items-center gap-2">
-          <span>Casa do Vidro</span>
-          <span className="text-xs font-normal text-slate-400">| Painel de Atendimento</span>
-        </h1>
+    <header className="h-16 glass-panel border-b border-slate-800/80 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20 bg-[#090d16]/90 backdrop-blur-md">
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Mobile Hamburger Menu Button */}
+        {onOpenMobileMenu && (
+          <button
+            onClick={onOpenMobileMenu}
+            className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer"
+            aria-label="Abrir menu lateral"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
 
-      <div className="flex items-center gap-3">
+        <h1 className="text-sm sm:text-base font-semibold text-slate-100 flex items-center gap-1.5 sm:gap-2 truncate">
+          <span>Casa do Vidro</span>
+          <span className="hidden sm:inline text-xs font-normal text-slate-400">
+            | Painel de Atendimento
+          </span>
+        </h1>
+      </div>
+
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* WhatsApp Live Status Pill */}
         <Link
           href="/whatsapp"
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
             whatsappConnected === true
               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
               : 'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20'
           }`}
+          title={whatsappConnected ? 'WhatsApp Conectado' : 'WhatsApp Desconectado'}
         >
-          <span className="relative flex h-2 w-2">
+          <span className="relative flex h-2 w-2 shrink-0">
             {whatsappConnected && (
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             )}
@@ -85,11 +105,13 @@ export function Header() {
           </span>
           {whatsappConnected ? (
             <span className="flex items-center gap-1">
-              <Wifi className="w-3.5 h-3.5" /> WhatsApp Online
+              <Wifi className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">WhatsApp Online</span>
             </span>
           ) : (
             <span className="flex items-center gap-1">
-              <WifiOff className="w-3.5 h-3.5" /> WhatsApp Desconectado
+              <WifiOff className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">WhatsApp Desconectado</span>
             </span>
           )}
         </Link>
@@ -98,8 +120,9 @@ export function Header() {
         <div className="relative">
           <button
             onClick={() => setShowNotifications(!showNotifications)}
-            className="p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60 transition-all relative"
+            className="p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60 transition-all relative cursor-pointer"
             title="Notificações"
+            aria-label="Notificações"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
@@ -110,16 +133,16 @@ export function Header() {
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 glass-panel rounded-2xl border border-slate-700/80 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-0 mt-2 w-72 sm:w-88 glass-panel rounded-2xl border border-slate-700/80 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 max-w-[calc(100vw-2rem)]">
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                 <span className="font-semibold text-sm text-slate-200">Notificações</span>
                 {unreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
                     disabled={loading}
-                    className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                    className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 cursor-pointer"
                   >
-                    <Check className="w-3 h-3" /> Marcar todas como lidas
+                    <Check className="w-3 h-3" /> Marcar todas
                   </button>
                 )}
               </div>

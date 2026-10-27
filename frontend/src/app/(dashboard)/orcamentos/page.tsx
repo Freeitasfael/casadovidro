@@ -108,7 +108,62 @@ export default function OrcamentosPage() {
 
       {/* Quotes Table/List */}
       <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
+        {/* Mobile Cards List (< sm) */}
+        <div className="sm:hidden divide-y divide-slate-800/80">
+          {quotes.length === 0 ? (
+            <div className="py-12 text-center text-slate-500 text-xs">
+              Nenhum orçamento encontrado com o filtro selecionado.
+            </div>
+          ) : (
+            quotes.map((q) => (
+              <div
+                key={q.id}
+                onClick={() => handleOpenDetail(q)}
+                className="p-4 hover:bg-slate-800/40 transition-colors space-y-2 cursor-pointer"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-white text-sm">{q.client?.name || 'Cliente Sem Nome'}</p>
+                    <p className="text-xs text-slate-400 font-mono mt-0.5">{q.client?.phone}</p>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    {q.status}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-cyan-400">
+                    {q.serviceType || 'Serviço sob medida'}
+                  </span>
+                  <span className="text-[10px] text-slate-500">
+                    {new Date(q.createdAt).toLocaleDateString('pt-BR')}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                  {q.hasProject && (
+                    <span className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px]">
+                      Projeto/Planta
+                    </span>
+                  )}
+                  {q.hasMeasurements && (
+                    <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[10px]">
+                      Medidas
+                    </span>
+                  )}
+                  {q.needsVisit && (
+                    <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px]">
+                      Visita Necessária
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table (>= sm) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-900/80 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
               <tr>
@@ -189,8 +244,8 @@ export default function OrcamentosPage() {
 
       {/* Details & Action Modal */}
       {modalOpen && selectedQuote && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg glass-panel rounded-3xl border border-slate-700 p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-lg glass-panel rounded-2xl sm:rounded-3xl border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">

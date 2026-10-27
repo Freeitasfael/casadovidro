@@ -12,43 +12,62 @@ import {
   QrCode,
   Settings,
   LogOut,
-  ShieldAlert,
-  Sparkles,
+  X,
 } from 'lucide-react';
 import { removeAuthToken } from '@/lib/api';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Conversas & Chat', href: '/conversas', icon: MessageSquare, badgeKey: 'conversations' },
-  { name: 'Orçamentos', href: '/orcamentos', icon: FileSpreadsheet, badgeKey: 'quotes' },
+  { name: 'Conversas & Chat', href: '/conversas', icon: MessageSquare },
+  { name: 'Orçamentos', href: '/orcamentos', icon: FileSpreadsheet },
   { name: 'Agenda de Visitas', href: '/agenda', icon: CalendarDays },
   { name: 'Base de Conhecimento', href: '/base-conhecimento', icon: BrainCircuit },
   { name: 'WhatsApp Conexão', href: '/whatsapp', icon: QrCode },
   { name: 'Configurações', href: '/configuracoes', icon: Settings },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const handleLogout = () => {
     removeAuthToken();
+    if (onCloseMobile) onCloseMobile();
     router.push('/login');
   };
 
-  return (
-    <aside className="w-64 glass-panel border-r border-slate-800 flex flex-col h-screen sticky top-0 z-30 select-none">
+  const renderNavContent = (isMobile = false) => (
+    <>
       {/* Brand Header */}
-      <div className="p-4 flex items-center gap-3 border-b border-slate-800/80">
-        <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shadow-blue-500/20 overflow-hidden border border-slate-700/80 shrink-0">
-          <img src="/logo.png" alt="Casa do Vidro" className="w-full h-full object-contain" />
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold text-base tracking-tight text-white leading-tight truncate">Casa do Vidro</span>
+      <div className="p-4 flex items-center justify-between border-b border-slate-800/80">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shadow-blue-500/20 overflow-hidden border border-slate-700/80 shrink-0">
+            <img src="/logo.png" alt="Casa do Vidro" className="w-full h-full object-contain" />
           </div>
-          <p className="text-[10px] text-cyan-400 font-medium truncate">Sistema de Atendimento</p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-base tracking-tight text-white leading-tight truncate">
+                Casa do Vidro
+              </span>
+            </div>
+            <p className="text-[10px] text-cyan-400 font-medium truncate">Sistema de Atendimento</p>
+          </div>
         </div>
+
+        {isMobile && onCloseMobile && (
+          <button
+            onClick={onCloseMobile}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
+            aria-label="Fechar menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {/* Navigation Links */}
@@ -61,6 +80,7 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              onClick={isMobile && onCloseMobile ? onCloseMobile : undefined}
               className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 group ${
                 isActive
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
@@ -72,7 +92,7 @@ export function Sidebar() {
                   isActive ? 'text-white' : 'text-slate-400 group-hover:text-cyan-400'
                 }`}
               />
-              <span className="flex-1">{item.name}</span>
+              <span className="flex-1 truncate">{item.name}</span>
             </Link>
           );
         })}
@@ -81,7 +101,7 @@ export function Sidebar() {
       {/* Footer / Account / Logout */}
       <div className="p-4 border-t border-slate-800/80 space-y-3">
         <div className="flex items-center gap-3 px-2">
-          <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-300">
+          <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-300 shrink-0">
             ADM
           </div>
           <div className="flex-1 min-w-0">
@@ -92,12 +112,38 @@ export function Sidebar() {
 
         <button
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all duration-200"
+          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium text-slate-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all duration-200 cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           <span>Encerrar Sessão</span>
         </button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* 1. Desktop Fixed Sidebar */}
+      <aside className="hidden lg:flex w-64 glass-panel border-r border-slate-800 flex-col h-screen sticky top-0 z-30 select-none">
+        {renderNavContent(false)}
+      </aside>
+
+      {/* 2. Mobile Drawer Overlay */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 lg:hidden animate-in fade-in duration-200"
+          onClick={onCloseMobile}
+        />
+      )}
+
+      {/* 3. Mobile Slide-out Aside */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] glass-panel border-r border-slate-800 bg-[#090d16]/98 flex flex-col h-full select-none transition-transform duration-300 ease-in-out lg:hidden shadow-2xl ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {renderNavContent(true)}
+      </aside>
+    </>
   );
 }

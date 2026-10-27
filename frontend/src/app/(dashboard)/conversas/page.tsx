@@ -19,6 +19,7 @@ import {
   MoreVertical,
   Check,
   ChevronRight,
+  ArrowLeft,
   Download,
   Info,
   Globe,
@@ -234,9 +235,18 @@ export default function ConversasPage() {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [previewMediaUrl, setPreviewMediaUrl] = useState<string | null>(null);
-  const [showDrawer, setShowDrawer] = useState(true);
+  const [showDrawer, setShowDrawer] = useState(false);
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
   const [whatsappStatus, setWhatsappStatus] = useState<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Initialize desktop drawer open
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      setShowDrawer(true);
+      setMobileView('chat');
+    }
+  }, []);
 
   // Load WhatsApp connection status
   const loadWhatsAppStatus = async () => {
@@ -449,9 +459,13 @@ export default function ConversasPage() {
       </div>
 
       {/* Main Container: 3 Columns (List | Chat | Contact Drawer) */}
-      <div className="h-[calc(100vh-12rem)] glass-panel rounded-3xl border border-slate-800 flex overflow-hidden shadow-2xl relative">
+      <div className="h-[calc(100dvh-12rem)] sm:h-[calc(100vh-12rem)] glass-panel rounded-2xl sm:rounded-3xl border border-slate-800 flex overflow-hidden shadow-2xl relative">
         {/* Left Column: Conversations List */}
-        <div className="w-80 md:w-88 border-r border-slate-800 flex flex-col bg-slate-900/50 shrink-0">
+        <div
+          className={`w-full lg:w-80 xl:w-88 border-r border-slate-800 flex flex-col bg-slate-900/50 shrink-0 ${
+            mobileView === 'chat' ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
           {/* Hub de Conexão Shortcut */}
           <Link
             href="/whatsapp"
@@ -540,7 +554,10 @@ export default function ConversasPage() {
                 return (
                   <button
                     key={conv.id}
-                    onClick={() => setSelectedId(conv.id)}
+                    onClick={() => {
+                      setSelectedId(conv.id);
+                      setMobileView('chat');
+                    }}
                     className={`w-full text-left p-3.5 transition-colors flex items-start gap-3 hover:bg-slate-800/40 cursor-pointer ${
                       isSelected
                         ? 'bg-cyan-600/10 border-l-4 border-cyan-500'
@@ -603,49 +620,66 @@ export default function ConversasPage() {
 
         {/* Center Column: Chat Window */}
         {activeConversation ? (
-          <div className="flex-1 flex flex-col bg-slate-950/60 min-w-0">
+          <div
+            className={`flex-1 flex flex-col bg-slate-950/60 min-w-0 ${
+              mobileView === 'list' ? 'hidden lg:flex' : 'flex'
+            }`}
+          >
             {/* Chat Top Header */}
-            <div className="p-3.5 px-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/70 gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500/20 via-blue-500/20 to-teal-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-300 font-bold text-sm shrink-0 font-mono">
+            <div className="p-3 sm:p-3.5 px-3 sm:px-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/70 gap-2 sm:gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                {/* Mobile Back Button */}
+                <button
+                  type="button"
+                  onClick={() => setMobileView('list')}
+                  className="lg:hidden p-1.5 -ml-1 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                  title="Voltar para a lista"
+                  aria-label="Voltar para a lista de conversas"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-tr from-cyan-500/20 via-blue-500/20 to-teal-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-300 font-bold text-xs sm:text-sm shrink-0 font-mono">
                   {activeConversation.client?.name?.substring(0, 2).toUpperCase() || 'CV'}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-white truncate">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <h3 className="text-xs sm:text-sm font-bold text-white truncate max-w-[130px] sm:max-w-xs md:max-w-md">
                       {activeConversation.client?.name || 'Cliente WhatsApp'}
                     </h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-cyan-400 border border-cyan-500/30 font-semibold shrink-0">
+                    <span className="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-cyan-400 border border-cyan-500/30 font-semibold shrink-0">
                       {(activeConversation.client?.metadata as any)?.category || 'Vidraçaria & Esquadrias'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 flex items-center gap-2 mt-0.5 font-mono">
-                    <Phone className="w-3 h-3 text-cyan-400" />
-                    <span>{activeConversation.client?.phone}</span>
+                  <p className="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1.5 mt-0.5 font-mono truncate">
+                    <Phone className="w-3 h-3 text-cyan-400 shrink-0" />
+                    <span className="truncate">{activeConversation.client?.phone}</span>
                     {activeConversation.client?.city && (
-                      <span className="text-slate-500 font-sans">
+                      <span className="hidden md:inline text-slate-500 font-sans">
                         • {activeConversation.client.city}
                       </span>
                     )}
                     <button
+                      type="button"
                       onClick={() => setShowDrawer(true)}
-                      className="text-cyan-400 hover:text-cyan-300 hover:underline text-[11px] font-sans font-medium ml-1 cursor-pointer"
+                      className="text-cyan-400 hover:text-cyan-300 hover:underline text-[11px] font-sans font-medium ml-1 cursor-pointer shrink-0"
                     >
-                      Ver dados do contato
+                      Ver dados
                     </button>
                   </p>
                 </div>
               </div>
 
               {/* Quick Actions (AI Takeover & Info Drawer Toggle) */}
-              <div className="flex items-center gap-2.5 shrink-0">
-                <span className="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span className="hidden md:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
                   {activeConversation.state.replace('_', ' ')}
                 </span>
 
                 <button
+                  type="button"
                   onClick={handleToggleAi}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                     activeConversation.aiEnabled
                       ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30 hover:bg-cyan-500/20'
                       : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
@@ -656,20 +690,21 @@ export default function ConversasPage() {
                       : 'Clique para reativar a IA'
                   }
                 >
-                  <Bot className="w-3.5 h-3.5" />
-                  <span>{activeConversation.aiEnabled ? 'IA ATIVA' : 'ASSUMIR'}</span>
+                  <Bot className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden xs:inline">{activeConversation.aiEnabled ? 'IA ATIVA' : 'ASSUMIR'}</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setShowDrawer(!showDrawer)}
-                  className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`p-1.5 sm:px-3 sm:py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     showDrawer
                       ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                       : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
                   }`}
                   title="Abrir painel de informações e presença digital"
                 >
-                  <Info className="w-3.5 h-3.5" />
+                  <Info className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline">Info</span>
                 </button>
               </div>
@@ -747,26 +782,26 @@ export default function ConversasPage() {
             {/* Chat Message Input Bar */}
             <form
               onSubmit={handleSendMessage}
-              className="p-3 border-t border-slate-800/80 bg-slate-900/60 flex items-center gap-3"
+              className="p-2 sm:p-3 border-t border-slate-800/80 bg-slate-900/60 flex items-center gap-2 sm:gap-3"
             >
               <input
                 type="text"
                 placeholder={
                   activeConversation.aiEnabled
-                    ? 'IA está ativa. Digite sua mensagem para responder ou intervir...'
-                    : 'Digite sua mensagem para o cliente...'
+                    ? 'IA está ativa. Digite sua mensagem...'
+                    : 'Digite sua mensagem...'
                 }
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-all"
+                className="flex-1 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-all"
               />
 
               <button
                 type="submit"
                 disabled={!inputText.trim() || sending}
-                className="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs shadow-md shadow-cyan-600/30 flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs shadow-md shadow-cyan-600/30 flex items-center gap-1.5 sm:gap-2 transition-all disabled:opacity-50 cursor-pointer shrink-0"
               >
-                <span>Enviar</span>
+                <span className="hidden xs:inline sm:inline">Enviar</span>
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>

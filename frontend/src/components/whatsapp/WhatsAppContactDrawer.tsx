@@ -161,10 +161,17 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
   };
 
   return (
-    <aside
-      className="w-80 md:w-96 border-l border-slate-800 bg-[#0c1220] flex flex-col h-full overflow-hidden shrink-0 shadow-2xl z-20 animate-in slide-in-from-right duration-200"
-      aria-label="Painel de informações do contato"
-    >
+    <>
+      {/* Mobile backdrop */}
+      <div
+        className="fixed inset-0 bg-black/70 backdrop-blur-xs z-40 lg:hidden"
+        onClick={onClose}
+      />
+
+      <aside
+        className="fixed inset-y-0 right-0 z-50 w-full sm:w-96 max-w-[100vw] bg-[#0c1220] border-l border-slate-800 flex flex-col h-full overflow-hidden shrink-0 shadow-2xl lg:static lg:z-auto lg:w-80 xl:w-96 animate-in slide-in-from-right duration-200"
+        aria-label="Painel de informações do contato"
+      >
       {/* Top Header estilo WhatsApp Web */}
       <div className="h-16 px-4 border-b border-slate-800/80 flex items-center justify-between bg-slate-900/70 shrink-0">
         <div className="flex items-center gap-2">
@@ -681,6 +688,7 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
           </div>
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 };
