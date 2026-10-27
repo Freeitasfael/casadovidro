@@ -3,6 +3,8 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 import prisma from '../config/database';
 import { ConversationState } from '@prisma/client';
 import { outgoingMessageQueue } from '../queues/message.queue';
+import { populateSimulatedLeads } from '../services/seedService';
+import { conversationMachine } from '../fsm/machine';
 
 const router = Router();
 
@@ -324,6 +326,109 @@ router.post('/seed-demo', authMiddleware, async (req: AuthRequest, res: Response
   } catch (error: any) {
     console.error('Error seeding demo conversation:', error);
     return res.status(500).json({ error: 'Erro ao gerar conversa demo' });
+  }
+});
+
+// POST /api/conversations/simulate-ai - Run full simulation on the 3 demo leads
+router.post('/simulate-ai', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    await populateSimulatedLeads();
+    const conversations = await prisma.conversation.findMany({
+      include: {
+        client: true,
+        messages: {
+          orderBy: { timestamp: 'asc' },
+        },
+      },
+      orderBy: { lastMessageAt: 'desc' },
+      take: 10,
+    });
+    return res.json({ success: true, message: 'Simulação com IA executada com sucesso nos leads!', conversations });
+  } catch (error: any) {
+    console.error('Error executing AI simulation:', error);
+    return res.status(500).json({ error: 'Erro ao executar simulação com IA: ' + error.message });
+  }
+});
+
+// POST /api/conversations/:id/simulate-step - Simulate next interaction in a conversation
+router.post('/:id/simulate-step', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const conversation = await prisma.conversation.findUnique({
+      where: { id: req.params.id },
+      include: { client: true, messages: { orderBy: { timestamp: 'asc' } } },
+    });
+
+    if (!conversation) {
+      return res.status(404).json({ error: 'Conversa não encontrada' });
+    }
+
+    const { clientMessage } = req.body;
+    let nextIncomingText = clientMessage;
+
+    if (!nextIncomingText) {
+      const msgCount = conversation.messages.length;
+      if (msgCount === 0) {
+        nextIncomingText = 'Olá! Gostaria de fazer um orçamento com a Casa do Vidro.';
+      } else {
+        const lastMsg = conversation.messages[conversation.messages.length - 1];
+        if (lastMsg.direction === 'OUTGOING') {
+          nextIncomingText = 'Perfeito, muito obrigado pelas informações! Qual seria o próximo passo para fecharmos?';
+        } else {
+          nextIncomingText = 'Você tem mais alguma dúvida sobre as medidas do vidro?';
+        }
+      }
+    }
+
+    // 1. Create incoming message
+    const incomingMsg = await prisma.message.create({
+      data: {
+        conversationId: conversation.id,
+        direction: 'INCOMING',
+        type: 'TEXT',
+        content: nextIncomingText,
+        timestamp: new Date(),
+        isRead: true,
+      },
+    });
+
+    // 2. Process via conversationMachine
+    const result = await conversationMachine.processIncomingMessage(
+      conversation.id,
+      nextIncomingText,
+      'TEXT',
+      false
+    );
+
+    let outgoingMsg: any = null;
+    if (result.response) {
+      outgoingMsg = await prisma.message.create({
+        data: {
+          conversationId: conversation.id,
+          direction: 'OUTGOING',
+          type: 'TEXT',
+          content: result.response,
+          timestamp: new Date(Date.now() + 1000),
+          isRead: true,
+        },
+      });
+    }
+
+    if (result.newState) {
+      await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { state: result.newState, lastMessageAt: new Date() },
+      });
+    }
+
+    const updated = await prisma.conversation.findUnique({
+      where: { id: conversation.id },
+      include: { client: true, messages: { orderBy: { timestamp: 'asc' } } },
+    });
+
+    return res.json({ success: true, conversation: updated, incomingMsg, outgoingMsg });
+  } catch (error: any) {
+    console.error('Error in simulate-step:', error);
+    return res.status(500).json({ error: 'Erro ao simular passo da IA: ' + error.message });
   }
 });
 

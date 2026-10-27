@@ -112,6 +112,15 @@ export const api = {
     apiRequest('/conversations/seed-demo', {
       method: 'POST',
     }),
+  simulateAllLeads: () =>
+    apiRequest('/conversations/simulate-ai', {
+      method: 'POST',
+    }),
+  simulateAiStep: (id: string, clientMessage?: string) =>
+    apiRequest(`/conversations/${id}/simulate-step`, {
+      method: 'POST',
+      body: JSON.stringify({ clientMessage }),
+    }),
 
   // Quotes
   getQuotes: (params?: { status?: string }) => {
