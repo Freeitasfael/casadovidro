@@ -3,8 +3,7 @@ import prisma from '../config/database';
 import { logger } from '../utils/logger';
 import { isValidTransition, shouldAIRespond, AI_INACTIVE_STATES } from './states';
 import { createAIProvider, ChatMessage } from '../services/ai.service';
-import { createWhatsAppProvider } from '../services/whatsapp.service';
-import { notificationService } from '../services/notification.service';
+import { knowledgeService } from '../services/knowledge.service';
 
 interface ProcessResult {
   response?: string;
@@ -126,7 +125,7 @@ export class ConversationMachine {
     }
 
     // Generate welcome + contextual response
-    const systemPrompt = this.buildSystemPrompt(settings, collectedData);
+    const systemPrompt = await this.buildSystemPrompt(settings, collectedData);
     const chatHistory = this.buildChatHistory(conversation.messages);
     
     let response: string;
@@ -219,7 +218,7 @@ export class ConversationMachine {
     }
 
     // Build AI response
-    const systemPrompt = this.buildSystemPrompt(settings, collectedData);
+    const systemPrompt = await this.buildSystemPrompt(settings, collectedData);
     const chatHistory = this.buildChatHistory(conversation.messages);
     chatHistory.push({ role: 'user', content: messageContent });
 
@@ -323,7 +322,7 @@ export class ConversationMachine {
     if (hasQuadro === true || hasProject === true) {
       // Ask for the document
       newState = ConversationState.AGUARDANDO_ARQUIVO;
-      const systemPrompt = this.buildSystemPrompt(settings, collectedData);
+      const systemPrompt = await this.buildSystemPrompt(settings, collectedData);
       const chatHistory = this.buildChatHistory(conversation.messages);
       chatHistory.push({ role: 'user', content: messageContent });
       response = await aiProvider.generateResponse(systemPrompt, chatHistory);
@@ -360,7 +359,7 @@ export class ConversationMachine {
         };
       } else {
         // Need more info
-        const systemPrompt = this.buildSystemPrompt(settings, collectedData);
+        const systemPrompt = await this.buildSystemPrompt(settings, collectedData);
         const chatHistory = this.buildChatHistory(conversation.messages);
         chatHistory.push({ role: 'user', content: messageContent });
         response = await aiProvider.generateResponse(systemPrompt, chatHistory);
@@ -384,7 +383,7 @@ export class ConversationMachine {
       response = `Sem problemas! Nesse caso, podemos agendar uma visita para avaliar o local, realizar o levantamento necessário e reunir as informações para o orçamento.\n\nPara agendar, preciso do endereço da obra. Pode me informar?`;
     } else {
       // Continue collecting info
-      const systemPrompt = this.buildSystemPrompt(settings, collectedData);
+      const systemPrompt = await this.buildSystemPrompt(settings, collectedData);
       const chatHistory = this.buildChatHistory(conversation.messages);
       chatHistory.push({ role: 'user', content: messageContent });
       response = await aiProvider.generateResponse(systemPrompt, chatHistory);
@@ -453,7 +452,7 @@ export class ConversationMachine {
     }
 
     // No file - remind or handle
-    const systemPrompt = this.buildSystemPrompt(settings, collectedData);
+    const systemPrompt = await this.buildSystemPrompt(settings, collectedData);
     const chatHistory = this.buildChatHistory(conversation.messages);
     chatHistory.push({ role: 'user', content: messageContent });
     const response = await aiProvider.generateResponse(systemPrompt, chatHistory);
@@ -506,7 +505,7 @@ export class ConversationMachine {
     }
 
     // Build AI response for scheduling context
-    const systemPrompt = this.buildSystemPrompt(settings, collectedData);
+    const systemPrompt = await this.buildSystemPrompt(settings, collectedData);
     const chatHistory = this.buildChatHistory(conversation.messages);
     chatHistory.push({ role: 'user', content: messageContent });
     const response = await aiProvider.generateResponse(systemPrompt, chatHistory);
@@ -609,7 +608,8 @@ export class ConversationMachine {
     return true;
   }
 
-  private buildSystemPrompt(settings: any, collectedData: Record<string, any>): string {
+  private async buildSystemPrompt(settings: any, collectedData: Record<string, any>): Promise<string> {
+    const knowledge = (await knowledgeService.getKnowledgeContext()).slice(0, 12000);
     const companyName = settings.companyName || 'nossa empresa';
     const customPrompt = settings.aiSystemPrompt || '';
     
@@ -651,6 +651,9 @@ Serviços comuns: esquadrias de alumínio, janelas, portas, portas de correr, vi
 
 Dados já coletados do cliente:
 ${dataContext || 'Nenhum dado coletado ainda.'}
+
+Base de conhecimento da empresa (única fonte autorizada para prazos, garantias e condições):
+${knowledge}
 
 ${customPrompt}
 

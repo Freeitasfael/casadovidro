@@ -1,40 +1,54 @@
-databases:
-  - name: casadovidro-db
-    plan: free
-    region: ohio
+# Blueprint do Render
+# Os itens "sync: false" são preenchidos no painel do Render e nunca ficam no repositório.
+#
+# Banco de dados: o Postgres grátis do Render expira em 30 dias e é apagado.
+# Use um banco permanente e informe a conexão em DATABASE_URL
+# (no Supabase, a do "Session pooler", porta 5432).
 
 services:
-  # 1. Backend Web Service (Node.js + Express + Prisma + IA)
+  # 1. Backend (Node.js + Express + Prisma + IA)
   - type: web
     name: casadovidro-backend
     env: node
     plan: free
     region: ohio
     rootDir: backend
-    buildCommand: npm install --include=dev && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 10000
+      - key: TZ
+        value: America/Sao_Paulo
       - key: DATABASE_URL
-        fromDatabase:
-          name: casadovidro-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_URL
         value: https://casadovidro-frontend.onrender.com
+      # Primeiro acesso ao painel (senha com 8 caracteres ou mais)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EVOLUTION_API_URL
+        sync: false
+      - key: EVOLUTION_API_KEY
+        sync: false
 
-  # 2. Frontend Web Service (Next.js 16)
+  # 2. Frontend (Next.js 16)
   - type: web
     name: casadovidro-frontend
     env: node
     plan: free
     region: ohio
     rootDir: frontend
-    buildCommand: npm install --include=dev && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     envVars:
       - key: NODE_ENV

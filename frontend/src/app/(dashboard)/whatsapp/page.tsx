@@ -17,7 +17,7 @@ import {
   Save,
   Check,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, DEMO_MODE } from '@/lib/api';
 
 export default function WhatsAppConnectionPage() {
   const [statusData, setStatusData] = useState<any>(null);
@@ -210,7 +210,7 @@ export default function WhatsAppConnectionPage() {
             }`}
           >
             <Server className="w-3 h-3" />
-            {isMock ? 'Modo Demonstração (Mock)' : 'Evolution API Ativa'}
+            {isMock ? 'Evolution API não configurada' : 'Evolution API Ativa'}
           </span>
 
           <button
@@ -289,7 +289,7 @@ export default function WhatsAppConnectionPage() {
                 <h4 className="text-sm font-semibold text-white">Instância Desconectada</h4>
                 <p className="text-xs text-slate-400">
                   {isMock
-                    ? 'O sistema está em modo teste. Conecte sua Evolution API abaixo ou gere o QR Code de teste.'
+                    ? 'Informe a URL e a chave da sua Evolution API abaixo para gerar o QR Code.'
                     : 'Abra seu WhatsApp > Aparelhos Conectados > Conectar Aparelho e aponte para o QR Code:'}
                 </p>
               </div>
@@ -329,7 +329,7 @@ export default function WhatsAppConnectionPage() {
               </button>
 
               {/* Demo Mode helper to simulate connection */}
-              {isMock && (
+              {isMock && DEMO_MODE && (
                 <div className="pt-4 border-t border-slate-800/80 text-left space-y-2">
                   <p className="text-[11px] font-medium text-amber-300 flex items-center gap-1.5">
                     <Smartphone className="w-3.5 h-3.5" />

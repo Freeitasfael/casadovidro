@@ -1,5 +1,6 @@
 import { logger } from '../utils/logger';
 import prisma from '../config/database';
+import { env } from '../config/env';
 
 // WhatsApp Provider Interface - allows swapping Evolution API for official API later
 export interface WhatsAppProvider {
@@ -47,20 +48,20 @@ export class EvolutionAPIProvider implements WhatsAppProvider {
           'apikey': this.apiKey,
         },
         body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(20000),
       });
 
       const data: any = await response.json().catch(() => ({}));
       const duration = Date.now() - startTime;
 
-      // Log integration
-      await prisma.integrationLog.create({
+      // Consultas de status (GET) rodam a cada poucos segundos: registrar todas encheria o banco
+      if (method !== 'GET' && response.ok) await prisma.integrationLog.create({
         data: {
           service: 'whatsapp',
           action: `${method} ${path}`,
-          status: response.ok ? 'success' : 'error',
+          status: 'success',
           request: body ? JSON.parse(JSON.stringify(body)) : undefined,
           response: data,
-          errorMessage: response.ok ? undefined : JSON.stringify(data),
           duration,
         },
       }).catch(err => logger.error('Failed to log integration:', err));
@@ -164,7 +165,7 @@ export class EvolutionAPIProvider implements WhatsAppProvider {
         ],
       },
     });
-    logger.info(`Webhook set for instance ${instanceName}: ${webhookUrl}`);
+    logger.info(`Webhook set for instance ${instanceName}`);
   }
 
   async disconnect(instanceName: string): Promise<void> {
@@ -185,9 +186,10 @@ export class EvolutionAPIProvider implements WhatsAppProvider {
     try {
       const data = await this.request('GET', `/instance/fetchInstances`);
       const instance = Array.isArray(data) 
-        ? data.find((i: any) => i.instance?.instanceName === instanceName)
+        ? data.find((i: any) => (i.name || i.instance?.instanceName) === instanceName)
         : null;
-      return instance?.instance?.owner || null;
+      const owner: string | undefined = instance?.ownerJid || instance?.instance?.owner; // v2 || v1
+      return owner ? owner.split('@')[0] : null;
     } catch {
       return null;
     }
@@ -245,7 +247,7 @@ export class MockWhatsAppProvider implements WhatsAppProvider {
   }
 
   async setWebhook(instanceName: string, webhookUrl: string): Promise<void> {
-    logger.info(`[MOCK] Webhook set: ${webhookUrl}`);
+    logger.info('[MOCK] Webhook set');
   }
 
   async disconnect(instanceName: string): Promise<void> {
@@ -279,12 +281,27 @@ export class MockWhatsAppProvider implements WhatsAppProvider {
   }
 }
 
+// Produção sem Evolution API: falha de forma visível em vez de fingir que enviou
+class UnconfiguredWhatsAppProvider extends MockWhatsAppProvider {
+  private fail(): never {
+    throw new Error('Evolution API não configurada. Informe a URL e a chave na página WhatsApp.');
+  }
+  async createInstance(): Promise<any> { this.fail(); }
+  async getQRCode(): Promise<null> { return null; }
+  async sendTextMessage(): Promise<any> { this.fail(); }
+  async sendMediaMessage(): Promise<any> { this.fail(); }
+  async setWebhook(): Promise<void> { this.fail(); }
+}
+
 // Factory function
 export function createWhatsAppProvider(customUrl?: string | null, customKey?: string | null): WhatsAppProvider {
   const url = customUrl || process.env.EVOLUTION_API_URL || '';
   const key = customKey || process.env.EVOLUTION_API_KEY || '';
 
   if (!url || !key) {
+    if (env.NODE_ENV === 'production' && !env.DEMO_MODE) {
+      return new UnconfiguredWhatsAppProvider();
+    }
     logger.warn('Evolution API not configured, using mock provider');
     return new MockWhatsAppProvider();
   }

@@ -38,3 +38,7 @@ logs/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Arquivos enviados e backups
+uploads/
+backups/

@@ -61,8 +61,8 @@ export class NotificationService {
     try {
       // Use the WhatsApp provider to send notification
       const { createWhatsAppProvider } = require('./whatsapp.service');
-      const provider = createWhatsAppProvider();
-      const instanceName = settings.whatsappInstance || 'vidrobot';
+      const provider = createWhatsAppProvider(settings.evolutionApiUrl, settings.evolutionApiKey);
+      const instanceName = settings.whatsappInstance || 'vidracaria-bot';
       
       const message = `${title}\n\n${content}`;
       await provider.sendTextMessage(instanceName, settings.ownerWhatsapp, message);

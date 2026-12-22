@@ -1,12 +1,17 @@
-import { Router, Response } from 'express';
+import { Router, Response, NextFunction } from 'express';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import prisma from '../config/database';
 import { ConversationState } from '@prisma/client';
-import { outgoingMessageQueue } from '../queues/message.queue';
+import { env } from '../config/env';
+import { sendOutgoing } from '../queues/message.queue';
 import { populateSimulatedLeads } from '../services/seedService';
 import { conversationMachine } from '../fsm/machine';
 
 const router = Router();
+
+// Rotas que gravam dados fictícios: só existem em modo demonstração
+const demoOnly = (req: AuthRequest, res: Response, next: NextFunction) =>
+  env.DEMO_MODE ? next() : res.status(403).json({ error: 'Disponível apenas em modo demonstração' });
 
 // GET /api/conversations - List all conversations
 router.get('/', authMiddleware, async (req: AuthRequest, res: Response) => {
@@ -117,16 +122,16 @@ router.post('/:id/messages', authMiddleware, async (req: AuthRequest, res: Respo
       return res.status(404).json({ error: 'Conversa não encontrada' });
     }
 
-    // Queue outgoing message
-    await outgoingMessageQueue.add('send-message', {
+    // Envio direto: o atendente precisa saber na hora se a mensagem não saiu
+    const message = await sendOutgoing({
       conversationId: conversation.id,
       content,
       clientPhone: conversation.client.phone,
     });
 
-    return res.json({ message: 'Mensagem enviada para processamento' });
+    return res.json({ message });
   } catch (error) {
-    return res.status(500).json({ error: 'Erro ao enviar mensagem' });
+    return res.status(502).json({ error: 'Mensagem não enviada. Verifique a conexão do WhatsApp.' });
   }
 });
 
@@ -271,7 +276,7 @@ router.put('/:id/client', authMiddleware, async (req: AuthRequest, res: Response
 });
 
 // POST /api/conversations/seed-demo - Create demo conversation
-router.post('/seed-demo', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/seed-demo', authMiddleware, demoOnly, async (req: AuthRequest, res: Response) => {
   try {
     const demoClient = await prisma.client.upsert({
       where: { phone: '5534991245582' },
@@ -330,7 +335,7 @@ router.post('/seed-demo', authMiddleware, async (req: AuthRequest, res: Response
 });
 
 // POST /api/conversations/simulate-ai - Run full simulation on the 3 demo leads
-router.post('/simulate-ai', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/simulate-ai', authMiddleware, demoOnly, async (req: AuthRequest, res: Response) => {
   try {
     await populateSimulatedLeads();
     const conversations = await prisma.conversation.findMany({
@@ -351,7 +356,7 @@ router.post('/simulate-ai', authMiddleware, async (req: AuthRequest, res: Respon
 });
 
 // POST /api/conversations/:id/simulate-step - Simulate next interaction in a conversation
-router.post('/:id/simulate-step', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/:id/simulate-step', authMiddleware, demoOnly, async (req: AuthRequest, res: Response) => {
   try {
     const conversation = await prisma.conversation.findUnique({
       where: { id: req.params.id },
@@ -433,7 +438,7 @@ router.post('/:id/simulate-step', authMiddleware, async (req: AuthRequest, res: 
 });
 
 // POST /api/conversations/:id/chat-with-ai - Interactive chat with AI
-router.post('/:id/chat-with-ai', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/:id/chat-with-ai', authMiddleware, demoOnly, async (req: AuthRequest, res: Response) => {
   try {
     const { message, role = 'client' } = req.body;
     if (!message || !message.trim()) {

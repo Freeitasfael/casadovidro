@@ -5,6 +5,7 @@ import prisma from '../config/database';
 import { createWhatsAppProvider } from '../services/whatsapp.service';
 import { createOrConnectInstance, sendTextMessage } from '../services/whatsappService';
 import { logger } from '../utils/logger';
+import { env } from '../config/env';
 
 const router = Router();
 
@@ -13,13 +14,13 @@ const mediaCache = new Map<string, { buffer: Buffer; mimetype: string }>();
 const MAX_MEDIA_CACHE_SIZE = 200;
 
 // GET /api/whatsapp/media/:messageId - Endpoint de streaming com cache (Seção 6.A da documentação)
-router.get('/media/:messageId', async (req: Request, res: Response) => {
+router.get('/media/:messageId', authMiddleware, async (req: Request, res: Response) => {
   try {
     const { messageId } = req.params;
     const settings = await prisma.companySettings.findFirst();
     const instanceName = settings?.whatsappInstance || 'vidracaria-bot';
-    const evolutionUrl = process.env.EVOLUTION_API_URL || settings?.evolutionApiUrl || 'http://localhost:8080';
-    const apikey = process.env.EVOLUTION_API_KEY || settings?.evolutionApiKey || 'B6D711FCDE4D4FD5936544120E713976';
+    const evolutionUrl = settings?.evolutionApiUrl || process.env.EVOLUTION_API_URL || 'http://localhost:8080';
+    const apikey = settings?.evolutionApiKey || process.env.EVOLUTION_API_KEY || '';
 
     // 1. Retorna do cache se já foi carregado
     if (mediaCache.has(messageId)) {
@@ -28,7 +29,7 @@ router.get('/media/:messageId', async (req: Request, res: Response) => {
       mediaCache.delete(messageId);
       mediaCache.set(messageId, cached);
       res.setHeader('Content-Type', cached.mimetype);
-      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cache-Control', 'private, max-age=86400');
       return res.send(cached.buffer);
     }
 
@@ -57,7 +58,7 @@ router.get('/media/:messageId', async (req: Request, res: Response) => {
     mediaCache.set(messageId, { buffer, mimetype });
 
     res.setHeader('Content-Type', mimetype);
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'private, max-age=86400');
     return res.send(buffer);
   } catch (error: any) {
     logger.error(`[MEDIA PROXY] Erro ao processar mídia ${req.params.messageId}:`, error.message);
@@ -183,6 +184,11 @@ router.post('/connect', authMiddleware, async (req: AuthRequest, res: Response) 
       await provider.reconnect(instanceName).catch(() => {});
     }
 
+    // Sem o webhook a Evolution não avisa o sistema quando chega mensagem
+    const webhookUrl = new URL(env.WEBHOOK_URL);
+    webhookUrl.searchParams.set('token', env.WEBHOOK_SECRET);
+    await provider.setWebhook(instanceName, webhookUrl.toString());
+
     if (!qrCode) {
       const qrData = await provider.getQRCode(instanceName);
       qrCode = qrData?.qrcode || null;
@@ -243,6 +249,9 @@ router.post('/disconnect', authMiddleware, async (req: AuthRequest, res: Respons
 
 // POST /api/whatsapp/simulate-connect - Simulate connection with a specific number (Demo / Test mode)
 router.post('/simulate-connect', authMiddleware, async (req: AuthRequest, res: Response) => {
+  if (!env.DEMO_MODE) {
+    return res.status(403).json({ error: 'Disponível apenas em modo demonstração' });
+  }
   try {
     const { number } = req.body;
     const settings = await prisma.companySettings.findFirst();

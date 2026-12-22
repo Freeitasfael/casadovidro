@@ -1,57 +1,66 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchMediaBlobUrl } from '@/lib/api';
+import { Message } from '@/types';
+
+// A URL original do WhatsApp aponta para um arquivo criptografado: a mídia vem sempre pelo backend
+function useMediaUrl(messageId: string, enabled: boolean) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    let created: string | null = null;
+    fetchMediaBlobUrl(messageId)
+      .then((blobUrl) => {
+        created = blobUrl;
+        if (active) setUrl(blobUrl);
+        else URL.revokeObjectURL(blobUrl);
+      })
+      .catch(() => active && setFailed(true));
+    return () => {
+      active = false;
+      if (created) URL.revokeObjectURL(created);
+    };
+  }, [messageId, enabled]);
+
+  return { url, failed };
+}
 
 interface WhatsAppMediaMessageProps {
-  message: {
-    id?: string | null;
-    evolution_message_id?: string | null;
-    externalId?: string | null;
-    message_type?: string | null;
-    type?: string | null;
-    content?: string | null;
-    mediaUrl?: string | null;
-  };
+  message: Message;
   onPreviewImage: (url: string) => void;
 }
 
 export const WhatsAppMediaMessage: React.FC<WhatsAppMediaMessageProps> = ({ message, onPreviewImage }) => {
-  const messageId = message.evolution_message_id || message.externalId || message.id;
-  const mediaUrl = message.mediaUrl?.startsWith('http') || message.mediaUrl?.startsWith('/api')
-    ? message.mediaUrl
-    : `/api/whatsapp/media/${messageId}`;
+  const isMedia = ['IMAGE', 'AUDIO', 'VIDEO', 'DOCUMENT'].includes(message.type);
+  const { url, failed } = useMediaUrl(message.externalId || message.id, isMedia);
 
-  const msgType = (message.message_type || message.type || '').toLowerCase();
-  const isImage = msgType === 'image' || message.content === '[Imagem]' || (message.content && message.content.toLowerCase().includes('.jpg'));
-  const isAudio = msgType === 'audio' || message.content === '[Áudio]';
+  if (!isMedia) return null;
+  if (failed) return <p className="italic opacity-70 my-1">Mídia indisponível</p>;
+  if (!url) return <p className="italic opacity-70 my-1">Carregando mídia...</p>;
 
-  if (isImage) {
+  if (message.type === 'IMAGE') {
     return (
-      <div 
-        onClick={() => onPreviewImage(mediaUrl)} 
-        className="cursor-pointer group relative rounded-xl overflow-hidden hover:opacity-95 my-1"
-      >
-        <img 
-          src={mediaUrl} 
-          alt="Foto recebida" 
-          className="max-h-72 w-auto object-cover rounded-xl"
-          loading="lazy" 
-        />
-        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-          <span className="text-white text-xs bg-black/60 px-2 py-1 rounded-full font-medium">Ampliar</span>
-        </div>
-      </div>
+      <img
+        src={url}
+        alt="Foto recebida"
+        onClick={() => onPreviewImage(url)}
+        className="max-h-72 w-auto object-cover rounded-xl my-1 cursor-pointer hover:opacity-95"
+      />
     );
   }
-
-  if (isAudio) {
-    return (
-      <audio controls className="max-w-xs h-10 my-1">
-        <source src={mediaUrl} type="audio/mp4" />
-        <source src={mediaUrl} type="audio/ogg" />
-      </audio>
-    );
+  if (message.type === 'AUDIO') {
+    return <audio controls src={url} className="max-w-xs h-10 my-1" />;
   }
-
-  return <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>;
+  if (message.type === 'VIDEO') {
+    return <video controls src={url} className="max-h-72 rounded-xl my-1" />;
+  }
+  return (
+    <a href={url} download={message.fileName || 'documento'} className="underline font-semibold my-1 inline-block">
+      Baixar {message.fileName || 'documento'}
+    </a>
+  );
 };

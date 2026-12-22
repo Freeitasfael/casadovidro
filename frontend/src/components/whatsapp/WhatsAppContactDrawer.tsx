@@ -18,6 +18,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { WhatsAppMediaMessage } from './WhatsAppMediaMessage';
 
 interface WhatsAppContactDrawerProps {
   isOpen: boolean;
@@ -425,18 +426,9 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
                       {sharedMedia.map((m, idx) => (
                         <div
                           key={idx}
-                          onClick={() => onPreviewMedia && m.mediaUrl && onPreviewMedia(m.mediaUrl)}
-                          className="aspect-square rounded-xl bg-slate-800 border border-slate-700/80 overflow-hidden cursor-pointer hover:opacity-80 transition-opacity flex items-center justify-center"
+                          className="aspect-square rounded-xl bg-slate-800 border border-slate-700/80 overflow-hidden flex items-center justify-center text-[10px] text-slate-400"
                         >
-                          {m.mediaUrl ? (
-                            <img
-                              src={m.mediaUrl}
-                              alt="Mídia compartilhada"
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <ImageIcon className="w-6 h-6 text-slate-500" />
-                          )}
+                          <WhatsAppMediaMessage message={m} onPreviewImage={(url) => onPreviewMedia?.(url)} />
                         </div>
                       ))}
                     </div>
@@ -461,16 +453,7 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
                           <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
                           <span className="truncate">{doc.content || 'Documento / Arquivo'}</span>
                         </div>
-                        {doc.mediaUrl && (
-                          <a
-                            href={doc.mediaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1 text-cyan-400 hover:text-cyan-300"
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                          </a>
-                        )}
+                        <WhatsAppMediaMessage message={doc} onPreviewImage={(url) => onPreviewMedia?.(url)} />
                       </div>
                     ))
                   )}

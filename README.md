@@ -35,7 +35,7 @@
 - **Banco de Dados**: PostgreSQL com Prisma ORM e histórico de auditoria.
 - **Filas & Mensageria**: Redis com BullMQ para processamento resiliente de mensagens.
 - **Integração WhatsApp**: Evolution API / WhatsApp Baileys com fallback para Mock em ambiente de desenvolvimento.
-- **Modelos de IA**: Google Gemini (`gemini-2.0-flash`) e OpenAI (`gpt-4o-mini`).
+- **Modelos de IA**: Google Gemini (`gemini-flash-latest`) e OpenAI (`gpt-4o-mini`).
 - **Proxy Reverso & SSL**: Caddy Server com emissão automática de certificado HTTPS Let's Encrypt.
 
 ---
@@ -50,9 +50,8 @@
 ```bash
 cd backend
 npm install
-cp .env.example .env # ajuste as variáveis de banco de dados
-npx prisma generate
-npx prisma migrate dev --name init
+cp ../.env.example .env # ajuste o banco, ADMIN_EMAIL e ADMIN_PASSWORD
+npx prisma migrate deploy
 npm run prisma:seed
 npm run dev
 ```
@@ -66,9 +65,9 @@ npm run dev
 ```
 O painel administrativo abrirá em `http://localhost:3000`.
 
-**Credenciais Padrão de Acesso:**
-- **E-mail:** `admin@vidracaria.com`
-- **Senha:** `admin123`
+**Acesso ao painel:** o primeiro administrador é criado com `ADMIN_EMAIL` e `ADMIN_PASSWORD` do `.env`. Não existe senha padrão.
+
+**Modo demonstração:** para mostrar dados fictícios e os botões de simulação, use `DEMO_MODE=true` no backend e `NEXT_PUBLIC_DEMO_MODE=true` no build do frontend. Nunca ligue com clientes reais.
 
 ---
 
@@ -90,7 +89,7 @@ cd vidracaria-whatsapp
 cp .env.example .env
 nano .env
 ```
-Preencha seu domínio (ex: `painel.vidracariamodelo.com.br`), sua chave de IA (`GEMINI_API_KEY`) e o número de WhatsApp do proprietário (`OWNER_WHATSAPP`).
+Preencha seu domínio (ex: `painel.vidracariamodelo.com.br`), as senhas, o primeiro acesso (`ADMIN_EMAIL` e `ADMIN_PASSWORD`) e a chave de IA (`GEMINI_API_KEY`). O WhatsApp do proprietário é definido no painel, em Configurações.
 
 ### 4. Executar Provisionamento Automático
 ```bash

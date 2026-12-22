@@ -14,6 +14,9 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
 RUN npm run build
 
 # ============================================
@@ -27,12 +30,9 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-
-# Fallback if standalone is not configured, run next start
-COPY package*.json ./
-RUN npm ci --only=production
+COPY --from=builder /app/.next ./.next
+COPY package*.json next.config.ts ./
+RUN npm ci --omit=dev
 
 EXPOSE 3000
 

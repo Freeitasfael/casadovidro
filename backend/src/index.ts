@@ -5,8 +5,15 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import path from 'path';
+import jwt from 'jsonwebtoken';
+import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
 import { logger } from './utils/logger';
+import prisma from './config/database';
+import { authMiddleware } from './middleware/auth';
+import { startKeepAliveService } from './services/keepAliveService';
+import { seedDemoDataIfEmpty } from './services/seedService';
+import { ensureAdmin, getOrCreateSettings } from './services/bootstrap.service';
 
 // Import Routes
 import authRoutes from './routes/auth';
@@ -23,20 +30,17 @@ import dashboardRoutes from './routes/dashboard';
 const app = express();
 const server = http.createServer(app);
 
+// Atrás do proxy do Render/Caddy: necessário para o rate limit enxergar o IP real
+app.set('trust proxy', 1);
+
 const allowedOrigins = [
   env.FRONTEND_URL,
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'https://casadovidro-frontend.onrender.com',
+  ...(env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000']),
 ];
 
 const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.onrender.com')) {
-      callback(null, true);
-    } else {
-      callback(null, true);
-    }
+    callback(null, !origin || allowedOrigins.includes(origin));
   },
   credentials: true,
 };
@@ -56,7 +60,7 @@ app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
 
 // Static files for uploads (media, drawings, PDFs)
-app.use('/uploads', express.static(path.resolve(env.UPLOAD_DIR)));
+app.use('/uploads', authMiddleware, express.static(path.resolve(env.UPLOAD_DIR)));
 
 // Logging middleware
 app.use((req, res, next) => {
@@ -64,8 +68,6 @@ app.use((req, res, next) => {
   next();
 });
 
-import prisma from './config/database';
-import { startKeepAliveService } from './services/keepAliveService';
 
 // Health check & Database Keep-Alive (Prevents Supabase inactivity pause & Render hibernation)
 app.get(['/health', '/api/health', '/api/keep-alive'], async (req, res) => {
@@ -80,8 +82,8 @@ app.get(['/health', '/api/health', '/api/keep-alive'], async (req, res) => {
     logger.error('Keep-alive DB ping failed:', err.message);
   }
 
-  res.json({
-    status: 'ok',
+  res.status(dbStatus === 'connected' ? 200 : 503).json({
+    status: dbStatus === 'connected' ? 'ok' : 'degraded',
     uptime: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     database: {
@@ -93,6 +95,17 @@ app.get(['/health', '/api/health', '/api/keep-alive'], async (req, res) => {
 });
 
 // Mount Routes
+app.use(
+  '/api/auth/login',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Muitas tentativas de login. Aguarde 15 minutos e tente de novo.' },
+  })
+);
 app.use('/api/auth', authRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/quotes', quoteRoutes);
@@ -104,7 +117,16 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-// Socket.IO Real-time Events
+// Socket.IO Real-time Events (somente com sessão válida)
+io.use((socket, next) => {
+  try {
+    jwt.verify(String(socket.handshake.auth?.token || ''), env.JWT_SECRET);
+    next();
+  } catch {
+    next(new Error('Não autorizado'));
+  }
+});
+
 io.on('connection', (socket) => {
   logger.info(`WebSocket client connected: ${socket.id}`);
 
@@ -146,7 +168,6 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   });
 });
 
-import { seedDemoDataIfEmpty } from './services/seedService';
 
 // Start server
 const PORT = env.PORT;
@@ -154,7 +175,16 @@ server.listen(PORT, async () => {
   logger.info(`🚀 VidroBot Server running on http://localhost:${PORT}`);
   logger.info(`📁 Upload directory: ${path.resolve(env.UPLOAD_DIR)}`);
   startKeepAliveService();
-  await seedDemoDataIfEmpty();
+  try {
+    await ensureAdmin();
+    // Sem este registro a IA não responde a ninguém
+    await getOrCreateSettings();
+  } catch (err) {
+    logger.error('Falha na inicialização dos dados básicos:', err);
+  }
+  if (env.DEMO_MODE) {
+    await seedDemoDataIfEmpty();
+  }
 });
 
 export default app;

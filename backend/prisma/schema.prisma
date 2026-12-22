@@ -54,7 +54,7 @@ model CompanySettings {
   
   // AI Configuration
   aiProvider         String   @default("gemini") @map("ai_provider")
-  aiModel            String   @default("gemini-2.0-flash") @map("ai_model")
+  aiModel            String   @default("gemini-flash-latest") @map("ai_model")
   aiApiKey           String?  @map("ai_api_key")
   aiSystemPrompt     String?  @map("ai_system_prompt") @db.Text
   aiTemperature      Float    @default(0.7) @map("ai_temperature")

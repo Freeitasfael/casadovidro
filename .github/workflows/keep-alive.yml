@@ -16,9 +16,5 @@ jobs:
           echo "Pinging Backend API & Database..."
           RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}\nTIME_TOTAL:%{time_total}s" -m 45 https://casadovidro-backend.onrender.com/health || true)
           echo "$RESPONSE"
-
-      - name: Ping Casa do Vidro Frontend (Render Web Service)
-        run: |
-          echo "Pinging Frontend Web Service..."
-          RESPONSE=$(curl -s -w "\nHTTP_STATUS:%{http_code}\nTIME_TOTAL:%{time_total}s" -m 45 https://casadovidro-frontend.onrender.com || true)
-          echo "$RESPONSE"
+      # O frontend não é pingado de propósito: dois serviços grátis sempre acordados
+      # estouram as 750 horas/mês do Render e a conta inteira é suspensa.

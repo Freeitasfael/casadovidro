@@ -355,9 +355,6 @@ export async function seedDemoDataIfEmpty() {
     if (clientCount === 0) {
       logger.info('🌱 Empty database detected - populating simulated leads...');
       await populateSimulatedLeads();
-    } else {
-      // Also ensure the 3 leads have rich simulated interactions
-      await populateSimulatedLeads();
     }
   } catch (err: any) {
     logger.warn('Seed demo data check failed (non-blocking):', err.message);

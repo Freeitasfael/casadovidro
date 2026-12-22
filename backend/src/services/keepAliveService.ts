@@ -1,27 +1,28 @@
 import axios from 'axios';
 import prisma from '../config/database';
 import { logger } from '../utils/logger';
+import { env } from '../config/env';
 
 const PING_INTERVAL_MS = 10 * 60 * 1000; // 10 minutos (Render hiberna após 15 min)
 
 export function startKeepAliveService() {
-  const backendUrl = process.env.BACKEND_URL || 'https://casadovidro-backend.onrender.com';
-  const frontendUrl = process.env.FRONTEND_URL || 'https://casadovidro-frontend.onrender.com';
+  // Só o backend: manter dois serviços grátis acordados estoura as 750h/mês do Render
+  const backendUrl = env.BACKEND_URL;
 
   logger.info('[KEEP-ALIVE] Serviço de atividade contínua ativado (Anti-hibernação Render & Supabase).');
 
   // Executa o primeiro heartbeat após 1 minuto da inicialização
   setTimeout(() => {
-    executeHeartbeat(backendUrl, frontendUrl);
+    executeHeartbeat(backendUrl);
   }, 60 * 1000);
 
   // Mantém ciclo a cada 10 minutos
   setInterval(() => {
-    executeHeartbeat(backendUrl, frontendUrl);
+    executeHeartbeat(backendUrl);
   }, PING_INTERVAL_MS);
 }
 
-async function executeHeartbeat(backendUrl: string, frontendUrl: string) {
+async function executeHeartbeat(backendUrl: string) {
   // 1. Manter Banco de Dados (Supabase / PostgreSQL) ativo contra pausa por inatividade
   try {
     const start = Date.now();
@@ -39,14 +40,5 @@ async function executeHeartbeat(backendUrl: string, frontendUrl: string) {
     logger.info(`[KEEP-ALIVE] Render Backend Ping OK (${healthUrl})`);
   } catch (err: any) {
     logger.debug(`[KEEP-ALIVE] Render Backend aviso: ${err.message}`);
-  }
-
-  // 3. Manter Frontend no Render ativo
-  try {
-    const frontUrl = frontendUrl.replace(/\/$/, '');
-    await axios.get(frontUrl, { timeout: 20000 });
-    logger.info(`[KEEP-ALIVE] Render Frontend Ping OK (${frontUrl})`);
-  } catch (err: any) {
-    logger.debug(`[KEEP-ALIVE] Render Frontend aviso: ${err.message}`);
   }
 }

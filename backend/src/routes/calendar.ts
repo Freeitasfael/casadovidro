@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import prisma from '../config/database';
+import { normalizeBrazilianPhone } from '../utils/phone';
 import { calendarService } from '../services/calendar.service';
 import { notificationService } from '../services/notification.service';
 
@@ -106,13 +107,27 @@ router.get('/appointments', authMiddleware, async (req: AuthRequest, res: Respon
 // POST /api/calendar/appointments - Create appointment
 router.post('/appointments', authMiddleware, async (req: AuthRequest, res: Response) => {
   try {
-    const { clientId, quoteId, scheduledAt, address, serviceType, collectedInfo } = req.body;
+    const { clientId, clientName, phone, quoteId, scheduledAt, address, serviceType, collectedInfo } = req.body;
 
-    if (!clientId || !scheduledAt || !address) {
+    if ((!clientId && !phone) || !scheduledAt || !address) {
       return res.status(400).json({ error: 'Cliente, data e endereço são obrigatórios' });
     }
 
-    const client = await prisma.client.findUnique({ where: { id: clientId } });
+    // O painel agenda informando nome e telefone; reaproveita o cliente se já existir
+    let client;
+    if (clientId) {
+      client = await prisma.client.findUnique({ where: { id: clientId } });
+    } else {
+      const { normalized } = normalizeBrazilianPhone(String(phone));
+      if (normalized.length < 12) {
+        return res.status(400).json({ error: 'Telefone inválido. Informe DDD e número.' });
+      }
+      client = await prisma.client.upsert({
+        where: { phone: normalized },
+        update: {},
+        create: { phone: normalized, name: clientName || null, address },
+      });
+    }
     if (!client) return res.status(404).json({ error: 'Cliente não encontrado' });
 
     const scheduleDate = new Date(scheduledAt);
@@ -132,7 +147,7 @@ router.post('/appointments', authMiddleware, async (req: AuthRequest, res: Respo
     const settings = await prisma.companySettings.findFirst();
     const appointment = await prisma.appointment.create({
       data: {
-        clientId,
+        clientId: client.id,
         quoteId: quoteId || null,
         calendarEventId: calendarResult.eventId || null,
         scheduledAt: scheduleDate,

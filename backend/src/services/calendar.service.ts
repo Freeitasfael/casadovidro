@@ -1,13 +1,14 @@
 import { google, calendar_v3 } from 'googleapis';
 import prisma from '../config/database';
 import { logger } from '../utils/logger';
+import { env } from '../config/env';
 
 export class CalendarService {
   private getOAuth2Client(settings: any) {
     const oauth2Client = new google.auth.OAuth2(
       settings.googleClientId,
       settings.googleClientSecret,
-      process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3000/configuracoes/calendar/callback'
+      env.GOOGLE_REDIRECT_URI
     );
 
     if (settings.googleRefreshToken) {

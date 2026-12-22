@@ -1,24 +1,35 @@
-import { Queue, Worker, QueueEvents } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
+import { env } from '../config/env';
 import { createRedisConnection } from '../config/redis';
 import { logger } from '../utils/logger';
 import prisma from '../config/database';
 import { conversationMachine } from '../fsm/machine';
 import { createWhatsAppProvider } from '../services/whatsapp.service';
 import { notificationService } from '../services/notification.service';
-import { ConversationState } from '@prisma/client';
 
-const connection = createRedisConnection();
+interface IncomingJob {
+  conversationId: string;
+  messageId: string;
+  messageContent: string;
+  messageType: string;
+  hasMedia: boolean;
+  clientPhone: string;
+}
+
+interface OutgoingJob {
+  conversationId: string;
+  content: string;
+  clientPhone: string;
+  mediaUrl?: string;
+  mediaType?: string;
+}
 
 // ============================================
-// INCOMING MESSAGE QUEUE
+// INCOMING MESSAGES
 // ============================================
 
-export const incomingMessageQueue = new Queue('incoming-messages', { connection });
-
-export const incomingMessageWorker = new Worker(
-  'incoming-messages',
-  async (job) => {
-    const { conversationId, messageId, messageContent, messageType, hasMedia, clientPhone } = job.data;
+async function processIncoming(data: IncomingJob) {
+    const { conversationId, messageId, messageContent, messageType, hasMedia, clientPhone } = data;
     
     logger.info(`Processing incoming message: ${messageId} for conversation: ${conversationId}`);
 
@@ -73,7 +84,7 @@ export const incomingMessageWorker = new Worker(
 
       // Send response via WhatsApp
       if (result.response) {
-        await outgoingMessageQueue.add('send-message', {
+        await enqueueOutgoing({
           conversationId,
           content: result.response,
           clientPhone,
@@ -127,27 +138,15 @@ export const incomingMessageWorker = new Worker(
       logger.error(`Error processing message ${messageId}:`, error);
       throw error;
     }
-  },
-  { 
-    connection,
-    concurrency: 3,
-    limiter: {
-      max: 10,
-      duration: 1000,
-    },
-  }
-);
+}
 
 // ============================================
-// OUTGOING MESSAGE QUEUE
+// OUTGOING MESSAGES
 // ============================================
 
-export const outgoingMessageQueue = new Queue('outgoing-messages', { connection });
-
-export const outgoingMessageWorker = new Worker(
-  'outgoing-messages',
-  async (job) => {
-    const { conversationId, content, clientPhone, mediaUrl, mediaType } = job.data;
+// Envia pelo WhatsApp e registra a mensagem. Lança erro se o envio falhar.
+export async function sendOutgoing(data: OutgoingJob) {
+    const { conversationId, content, clientPhone, mediaUrl, mediaType } = data;
     
     logger.info(`Sending message to ${clientPhone}`);
 
@@ -166,7 +165,7 @@ export const outgoingMessageWorker = new Worker(
       // Save outgoing message
       const externalId = result?.key?.id || `out-${Date.now()}`;
       
-      await prisma.message.create({
+      const message = await prisma.message.create({
         data: {
           conversationId,
           direction: 'OUTGOING',
@@ -184,48 +183,59 @@ export const outgoingMessageWorker = new Worker(
         data: { lastMessageAt: new Date() },
       });
 
-      logger.info(`Message sent to ${clientPhone}: ${content.substring(0, 50)}...`);
+      logger.info(`Message sent to ${clientPhone}`);
+      return message;
     } catch (error) {
       logger.error(`Failed to send message to ${clientPhone}:`, error);
       throw error;
     }
-  },
-  { 
-    connection,
-    concurrency: 5,
-    limiter: {
-      max: 20,
-      duration: 1000,
-    },
+}
+
+// ============================================
+// DISPATCH: BullMQ quando há Redis, em memória quando não há
+// ============================================
+
+const CLEANUP = { removeOnComplete: 500, removeOnFail: 500 };
+
+const connection = env.REDIS_URL ? createRedisConnection() : null;
+const incomingQueue = connection && new Queue('incoming-messages', { connection, defaultJobOptions: CLEANUP });
+const outgoingQueue = connection && new Queue('outgoing-messages', { connection, defaultJobOptions: CLEANUP });
+
+if (connection) {
+  const workers = [
+    new Worker('incoming-messages', (job) => processIncoming(job.data), { connection, concurrency: 3 }),
+    new Worker('outgoing-messages', (job) => sendOutgoing(job.data), { connection, concurrency: 5 }),
+  ];
+  workers.forEach((worker) => {
+    worker.on('failed', (job, err) => logger.error(`Job ${job?.id} in ${worker.name} failed:`, err));
+    worker.on('error', (err) => logger.error(`Worker ${worker.name} error:`, err));
+  });
+} else {
+  logger.warn('REDIS_URL não definido: mensagens processadas em memória (as pendentes se perdem num reinício).');
+}
+
+// Em memória, mensagens da mesma conversa são processadas em ordem
+const chains = new Map<string, Promise<void>>();
+
+export async function enqueueIncoming(data: IncomingJob) {
+  if (incomingQueue) {
+    await incomingQueue.add('process-message', data);
+    return;
   }
-);
+  const next = (chains.get(data.conversationId) || Promise.resolve())
+    .then(() => processIncoming(data))
+    .catch((err) => logger.error(`Falha ao processar mensagem ${data.messageId}:`, err))
+    .then(() => {
+      if (chains.get(data.conversationId) === next) chains.delete(data.conversationId);
+    });
+  chains.set(data.conversationId, next);
+}
 
-// ============================================
-// NOTIFICATION QUEUE
-// ============================================
-
-export const notificationQueue = new Queue('notifications', { connection });
-
-export const notificationWorker = new Worker(
-  'notifications',
-  async (job) => {
-    const { type, title, content, metadata } = job.data;
-    await notificationService.createNotification(type, title, content, metadata);
-  },
-  { connection, concurrency: 2 }
-);
-
-// Error handlers
-[incomingMessageWorker, outgoingMessageWorker, notificationWorker].forEach(worker => {
-  worker.on('failed', (job, err) => {
-    logger.error(`Job ${job?.id} in ${worker.name} failed:`, err);
-  });
-  
-  worker.on('error', (err) => {
-    logger.error(`Worker ${worker.name} error:`, err);
-  });
-});
-
-export function setupQueues() {
-  logger.info('Message queues initialized');
+export async function enqueueOutgoing(data: OutgoingJob) {
+  if (outgoingQueue) {
+    await outgoingQueue.add('send-message', data);
+    return;
+  }
+  // O erro já foi registrado; não pode impedir as notificações ao proprietário
+  await sendOutgoing(data).catch(() => undefined);
 }

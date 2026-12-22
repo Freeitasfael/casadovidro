@@ -1,67 +1,14 @@
-import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
-
-const prisma = new PrismaClient();
+import prisma from '../src/config/database';
+import { ensureAdmin, getOrCreateSettings } from '../src/services/bootstrap.service';
 
 async function main() {
   console.log('🌱 Starting database seed...');
 
-  // 1. Seed Admin user
-  const adminEmail = 'admin@vidracaria.com';
-  const existingAdmin = await prisma.admin.findUnique({
-    where: { email: adminEmail },
-  });
+  // 1. Admin (ADMIN_EMAIL / ADMIN_PASSWORD) e configurações da empresa
+  await ensureAdmin();
+  await getOrCreateSettings();
 
-  if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash('admin123', 10);
-    const admin = await prisma.admin.create({
-      data: {
-        email: adminEmail,
-        passwordHash,
-        name: 'Administrador Vidraçaria',
-      },
-    });
-    console.log(`✅ Admin created: ${admin.email} (password: admin123)`);
-  } else {
-    console.log(`ℹ️ Admin already exists: ${adminEmail}`);
-  }
-
-  // 2. Seed Company Settings
-  const existingSettings = await prisma.companySettings.findFirst();
-  if (!existingSettings) {
-    await prisma.companySettings.create({
-        companyName: 'Casa do Vidro',
-        logoUrl: '/logo.png',
-        phone: '11999998888',
-        address: 'Av. Paulista, 1000 - Bela Vista, São Paulo - SP',
-        workingHours: {
-          segunda: { open: '08:00', close: '18:00', active: true },
-          terca: { open: '08:00', close: '18:00', active: true },
-          quarta: { open: '08:00', close: '18:00', active: true },
-          quinta: { open: '08:00', close: '18:00', active: true },
-          sexta: { open: '08:00', close: '18:00', active: true },
-          sabado: { open: '08:00', close: '12:00', active: true },
-          domingo: { open: '00:00', close: '00:00', active: false },
-        },
-        aiProvider: 'gemini',
-        aiModel: 'gemini-2.0-flash',
-        aiTemperature: 0.7,
-        visitDuration: 60,
-        visitInterval: 30,
-        autoConfirmVisits: false,
-        notifyNewQuote: true,
-        notifyOldQuote: true,
-        notifyFileReceived: true,
-        notifyVisitBooked: true,
-        notifyVisitChanged: true,
-        notifyAiNeedsHelp: true,
-        notifyDisconnect: true,
-      },
-    });
-    console.log('✅ Company settings initialized');
-  }
-
-  // 3. Seed Knowledge Base Documents
+  // 2. Seed Knowledge Base Documents
   const kbCount = await prisma.knowledgeDocument.count();
   if (kbCount === 0) {
     await prisma.knowledgeDocument.createMany({

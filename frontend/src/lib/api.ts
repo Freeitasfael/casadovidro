@@ -1,3 +1,6 @@
+// Dados fictícios e botões de simulação. Nunca ligar com clientes reais.
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
 export function getApiBase(): string {
   if (process.env.NEXT_PUBLIC_API_URL) {
     return process.env.NEXT_PUBLIC_API_URL;
@@ -7,7 +10,7 @@ export function getApiBase(): string {
       return 'https://casadovidro-backend.onrender.com/api';
     }
   }
-  return 'http://localhost:3002/api';
+  return 'http://localhost:3001/api';
 }
 
 let isRedirecting = false;
@@ -69,6 +72,15 @@ export async function apiRequest<T = any>(
   return json;
 }
 
+// Mídia exige autenticação, então é baixada com o token e exibida como blob
+export async function fetchMediaBlobUrl(messageId: string): Promise<string> {
+  const res = await fetch(`${getApiBase()}/whatsapp/media/${encodeURIComponent(messageId)}`, {
+    headers: { Authorization: `Bearer ${getAuthToken() || ''}` },
+  });
+  if (!res.ok) throw new Error('Mídia indisponível');
+  return URL.createObjectURL(await res.blob());
+}
+
 // API shortcuts
 export const api = {
   // Auth
@@ -95,7 +107,7 @@ export const api = {
     }),
   toggleAi: (id: string, aiEnabled: boolean) =>
     apiRequest(`/conversations/${id}/toggle-ai`, {
-      method: 'POST',
+      method: 'PUT',
       body: JSON.stringify({ aiEnabled }),
     }),
   updateState: (id: string, state: string) =>

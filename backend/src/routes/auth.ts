@@ -16,21 +16,13 @@ router.post('/login', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Email e senha são obrigatórios' });
     }
 
-    let admin = await prisma.admin.findUnique({ where: { email } });
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ error: 'Email e senha inválidos' });
+    }
+
+    const admin = await prisma.admin.findUnique({ where: { email } });
     if (!admin) {
-      const adminCount = await prisma.admin.count().catch(() => 0);
-      if (adminCount === 0 && email === 'admin@vidracaria.com') {
-        const passwordHash = await bcrypt.hash('admin123', 10);
-        admin = await prisma.admin.create({
-          data: {
-            email: 'admin@vidracaria.com',
-            name: 'Administrador Casa do Vidro',
-            passwordHash,
-          },
-        });
-      } else {
-        return res.status(401).json({ error: 'Credenciais inválidas' });
-      }
+      return res.status(401).json({ error: 'Credenciais inválidas' });
     }
 
     const isValid = await bcrypt.compare(password, admin.passwordHash);

@@ -9,6 +9,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma/
 
+RUN apk add --no-cache openssl
 RUN npm ci
 
 # Copy source
@@ -35,7 +36,7 @@ COPY package*.json ./
 COPY prisma ./prisma/
 
 # Install only production dependencies
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # Copy compiled files from builder
 COPY --from=builder /app/dist ./dist
@@ -47,4 +48,4 @@ RUN mkdir -p uploads logs
 
 EXPOSE 3001
 
-CMD ["node", "dist/index.js"]
+CMD ["npm", "start"]

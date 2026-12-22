@@ -30,7 +30,7 @@ import {
   QrCode,
   Zap,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, DEMO_MODE } from '@/lib/api';
 import { Conversation, Message, ConversationState } from '@/types';
 import { WhatsAppMediaMessage } from '@/components/whatsapp/WhatsAppMediaMessage';
 import { WhatsAppMediaModal } from '@/components/whatsapp/WhatsAppMediaModal';
@@ -268,10 +268,10 @@ const DEMO_CONVERSATIONS: Conversation[] = [
 ];
 
 export default function ConversasPage() {
-  const [conversations, setConversations] = useState<Conversation[]>(DEMO_CONVERSATIONS);
-  const [selectedId, setSelectedId] = useState<string | null>('demo-adolfo');
-  const [activeConversation, setActiveConversation] = useState<Conversation | null>(DEMO_CONVERSATIONS[0]);
-  const [messages, setMessages] = useState<Message[]>(DEMO_CONVERSATIONS[0].messages || []);
+  const [conversations, setConversations] = useState<Conversation[]>(DEMO_MODE ? DEMO_CONVERSATIONS : []);
+  const [selectedId, setSelectedId] = useState<string | null>(DEMO_MODE ? 'demo-adolfo' : null);
+  const [activeConversation, setActiveConversation] = useState<Conversation | null>(DEMO_MODE ? DEMO_CONVERSATIONS[0] : null);
+  const [messages, setMessages] = useState<Message[]>(DEMO_MODE ? DEMO_CONVERSATIONS[0].messages || [] : []);
   const [inputText, setInputText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState<string>('ALL');
@@ -279,13 +279,16 @@ export default function ConversasPage() {
   const [sending, setSending] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [simulationToast, setSimulationToast] = useState<string | null>(null);
-  const [isClientMode, setIsClientMode] = useState(true);
+  // Fora da demonstração, o que se digita vai sempre para o cliente real
+  const [isClientMode, setIsClientMode] = useState(DEMO_MODE);
   const [aiTyping, setAiTyping] = useState(false);
   const [previewMediaUrl, setPreviewMediaUrl] = useState<string | null>(null);
   const [showDrawer, setShowDrawer] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
   const [whatsappStatus, setWhatsappStatus] = useState<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
 
   // Initialize desktop drawer open
   useEffect(() => {
@@ -301,7 +304,7 @@ export default function ConversasPage() {
       const res = await api.getWhatsAppStatus();
       setWhatsappStatus(res?.data || res || null);
     } catch {
-      setWhatsappStatus({ status: 'connected' });
+      setWhatsappStatus({ status: 'disconnected' });
     }
   };
 
@@ -314,7 +317,7 @@ export default function ConversasPage() {
       });
 
       const backendList = res.conversations || res.data || (Array.isArray(res) ? res : []);
-      const finalList = (backendList && backendList.length > 0) ? backendList : DEMO_CONVERSATIONS;
+      const finalList = backendList.length > 0 || !DEMO_MODE ? backendList : DEMO_CONVERSATIONS;
 
       // Filter locally if demo conversations are used
       const filteredList = finalList.filter((c: any) => {
@@ -339,9 +342,9 @@ export default function ConversasPage() {
   };
 
   // Load active conversation details & messages
-  const loadActiveConversation = async (id: string) => {
+  const loadActiveConversation = async (id: string, silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
 
       // Check if it's a demo conversation
       if (id.startsWith('demo-')) {
@@ -356,8 +359,12 @@ export default function ConversasPage() {
       const res = await api.getConversation(id);
       const conv = res.conversation || res.data || res;
       if (conv) {
+        // O usuário pode ter trocado de conversa enquanto esta carregava
+        if (selectedIdRef.current !== id) return;
         setActiveConversation(conv);
-        setMessages(conv.messages || []);
+        setMessages((prev) =>
+          silent && prev.length === (conv.messages || []).length ? prev : conv.messages || []
+        );
       }
     } catch (err) {
       console.error('Error fetching conversation details:', err);
@@ -377,9 +384,12 @@ export default function ConversasPage() {
   }, [stateFilter, searchQuery]);
 
   useEffect(() => {
-    if (selectedId) {
-      loadActiveConversation(selectedId);
-    }
+    if (!selectedId) return;
+    loadActiveConversation(selectedId);
+    // Em demonstração as mensagens simuladas vivem só na tela e seriam apagadas
+    if (DEMO_MODE) return;
+    const interval = setInterval(() => loadActiveConversation(selectedId, true), 10000);
+    return () => clearInterval(interval);
   }, [selectedId]);
 
   useEffect(() => {
@@ -575,13 +585,13 @@ export default function ConversasPage() {
 
     try {
       setSending(true);
-      const res = await api.sendMessage(selectedId, content);
-      if (res?.data || res?.message) {
-        setMessages((prev) => [...prev, res.data || res.message]);
-      }
-      await loadActiveConversation(selectedId);
-    } catch (err) {
-      console.error('Error sending message:', err);
+      await api.sendMessage(selectedId, content);
+      await loadActiveConversation(selectedId, true);
+    } catch (err: any) {
+      // Devolve o texto ao campo: a mensagem não chegou ao cliente
+      setInputText(content);
+      setSimulationToast('❌ ' + (err?.message || 'Mensagem não enviada'));
+      setTimeout(() => setSimulationToast(null), 6000);
     } finally {
       setSending(false);
     }
@@ -659,6 +669,7 @@ export default function ConversasPage() {
 
         <div className="flex items-center flex-wrap gap-2.5 sm:gap-3">
           {/* Botão de Simulação Global da IA */}
+          {DEMO_MODE && (
           <button
             type="button"
             onClick={handleSimulateAll}
@@ -669,6 +680,7 @@ export default function ConversasPage() {
             <Sparkles className="w-3.5 h-3.5" />
             <span>{simulating ? 'Simulando com IA...' : 'Simular Atendimento IA'}</span>
           </button>
+          )}
 
           <span
             className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border flex items-center gap-1.5 ${isConnected
@@ -882,6 +894,7 @@ export default function ConversasPage() {
                 </span>
 
                 {/* Botão Simular Passo da IA */}
+                {DEMO_MODE && (
                 <button
                   type="button"
                   onClick={handleSimulateAiStep}
@@ -892,6 +905,7 @@ export default function ConversasPage() {
                   <Sparkles className="w-3.5 h-3.5 shrink-0 text-purple-400" />
                   <span className="hidden sm:inline">Simular IA</span>
                 </button>
+                )}
 
                 <button
                   type="button"
@@ -957,7 +971,7 @@ export default function ConversasPage() {
                           }`}
                       >
                         {/* Se a mensagem for de mídia */}
-                        <WhatsAppMediaMessage message={msg} />
+                        <WhatsAppMediaMessage message={msg} onPreviewImage={setPreviewMediaUrl} />
 
                         {/* Conteúdo de texto */}
                         {msg.content && (
@@ -1007,6 +1021,7 @@ export default function ConversasPage() {
             </div>
 
             {/* Barra Interativa de Modo: Falar com IA vs Atendente */}
+            {DEMO_MODE && (
             <div className="px-3.5 py-1.5 bg-slate-900/90 border-t border-slate-800/80 flex items-center justify-between text-[11px] gap-2 flex-wrap">
               <div className="flex items-center gap-2 text-slate-300">
                 <span className={`w-2 h-2 rounded-full ${isClientMode ? 'bg-cyan-400 animate-pulse' : 'bg-amber-400'}`} />
@@ -1031,6 +1046,7 @@ export default function ConversasPage() {
                 {isClientMode ? 'Mudar para Atendente' : 'Mudar para Falar com a IA'}
               </button>
             </div>
+            )}
 
             {/* Input Form */}
             <form

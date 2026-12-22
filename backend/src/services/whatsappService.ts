@@ -5,7 +5,7 @@ import axios from 'axios';
 
 export const createOrConnectInstance = async (instanceName: string) => {
   const evolutionUrl = process.env.EVOLUTION_API_URL || 'http://localhost:8080';
-  const apikey = process.env.EVOLUTION_API_KEY || 'B6D711FCDE4D4FD5936544120E713976';
+  const apikey = process.env.EVOLUTION_API_KEY || '';
 
   // 1. Verifica se já está conectada
   try {
@@ -49,7 +49,7 @@ export const createOrConnectInstance = async (instanceName: string) => {
 
 export const sendTextMessage = async (instanceName: string, phone: string, text: string) => {
   const evolutionUrl = process.env.EVOLUTION_API_URL || 'http://localhost:8080';
-  const apikey = process.env.EVOLUTION_API_KEY || 'B6D711FCDE4D4FD5936544120E713976';
+  const apikey = process.env.EVOLUTION_API_KEY || '';
   const res = await axios.post(
     `${evolutionUrl}/message/sendText/${instanceName}`,
     {

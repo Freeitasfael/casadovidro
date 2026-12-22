@@ -42,23 +42,16 @@ fi
 if [ ! -f .env ]; then
     echo "📝 Criando arquivo de ambiente .env a partir do .env.example..."
     cp .env.example .env
-    echo "⚠️ Por favor, edite o arquivo .env com seu domínio e credenciais antes de iniciar!"
+    echo "⚠️ Edite o arquivo .env (domínio, senhas e chaves) e rode este script de novo."
+    exit 0
 fi
 
 # 5. Build and launch containers
 echo "🚀 Subindo os serviços com Docker Compose..."
 docker compose up -d --build
 
-# 6. Run database migrations and seed
-echo "🌱 Executando migrações e seed do banco de dados..."
-sleep 10
-docker compose exec backend npx prisma migrate deploy || true
-docker compose exec backend npx tsx prisma/seed.ts || true
-
 echo "=============================================================================="
 echo "🎉 VIDROBOT INSTALADO COM SUCESSO!"
 echo "Acesse seu domínio configurado no Caddy ou http://IP_DA_VPS"
-echo "Credenciais padrão do Painel:"
-echo "E-mail: admin@vidracaria.com"
-echo "Senha:  admin123"
+echo "Entre com o ADMIN_EMAIL e o ADMIN_PASSWORD definidos no .env"
 echo "=============================================================================="

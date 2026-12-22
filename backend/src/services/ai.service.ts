@@ -1,6 +1,9 @@
 import { logger } from '../utils/logger';
 import prisma from '../config/database';
 
+// Alias mantido pelo Google: aponta sempre para o Flash atual (o 2.0 foi desligado em jun/2026)
+const DEFAULT_GEMINI_MODEL = 'gemini-flash-latest';
+
 // AI Provider Interface
 export interface AIProvider {
   generateResponse(systemPrompt: string, messages: ChatMessage[], temperature?: number): Promise<string>;
@@ -24,7 +27,7 @@ export class GeminiProvider implements AIProvider {
   private apiKey: string;
   private model: string;
 
-  constructor(apiKey: string, model: string = 'gemini-2.0-flash') {
+  constructor(apiKey: string, model: string = DEFAULT_GEMINI_MODEL) {
     this.apiKey = apiKey;
     this.model = model;
   }
@@ -33,7 +36,7 @@ export class GeminiProvider implements AIProvider {
     const startTime = Date.now();
     
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`;
       
       // Build contents array from messages
       const contents = messages
@@ -45,7 +48,8 @@ export class GeminiProvider implements AIProvider {
 
       const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
+        signal: AbortSignal.timeout(45000),
         body: JSON.stringify({
           system_instruction: {
             parts: [{ text: systemPrompt }],
@@ -53,7 +57,7 @@ export class GeminiProvider implements AIProvider {
           contents,
           generationConfig: {
             temperature,
-            maxOutputTokens: 1024,
+            maxOutputTokens: 4096,
             topP: 0.95,
           },
         }),
@@ -62,13 +66,13 @@ export class GeminiProvider implements AIProvider {
       const data: any = await response.json();
       const duration = Date.now() - startTime;
 
-      await this.logIntegration('generateResponse', 'success', duration);
+      if (response.ok) await this.logIntegration('generateResponse', 'success', duration);
 
       if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
         return data.candidates[0].content.parts[0].text;
       }
 
-      throw new Error('Unexpected Gemini API response format');
+      throw new Error(`Gemini API: ${data.error?.message || 'resposta em formato inesperado'}`);
     } catch (error: any) {
       const duration = Date.now() - startTime;
       await this.logIntegration('generateResponse', 'error', duration, error.message);
@@ -162,6 +166,7 @@ export class OpenAIProvider implements AIProvider {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${this.apiKey}`,
         },
+        signal: AbortSignal.timeout(45000),
         body: JSON.stringify({
           model: this.model,
           messages: allMessages,
@@ -173,13 +178,13 @@ export class OpenAIProvider implements AIProvider {
       const data: any = await response.json();
       const duration = Date.now() - startTime;
 
-      await this.logIntegration('generateResponse', 'success', duration);
+      if (response.ok) await this.logIntegration('generateResponse', 'success', duration);
 
       if (data.choices?.[0]?.message?.content) {
         return data.choices[0].message.content;
       }
 
-      throw new Error('Unexpected OpenAI API response format');
+      throw new Error(`OpenAI API: ${data.error?.message || 'resposta em formato inesperado'}`);
     } catch (error: any) {
       const duration = Date.now() - startTime;
       await this.logIntegration('generateResponse', 'error', duration, error.message);
@@ -331,8 +336,8 @@ export function createAIProvider(provider?: string, apiKey?: string, model?: str
 
   switch (resolvedProvider) {
     case 'gemini': {
-      if (!resolvedModel || resolvedModel.includes('gpt')) {
-        resolvedModel = 'gemini-2.0-flash';
+      if (!resolvedModel || resolvedModel.includes('gpt') || resolvedModel.startsWith('gemini-2.0')) {
+        resolvedModel = DEFAULT_GEMINI_MODEL;
       }
       const p = new GeminiProvider(resolvedKey, resolvedModel);
       return new ResilientAIProvider(p);

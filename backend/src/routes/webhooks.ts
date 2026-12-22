@@ -1,15 +1,27 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
+import { env } from '../config/env';
 import prisma from '../config/database';
-import { incomingMessageQueue } from '../queues/message.queue';
-import { normalizePhoneNumber } from '../services/whatsapp.service';
+import { enqueueIncoming } from '../queues/message.queue';
 import { normalizeBrazilianPhone } from '../utils/phone';
 import { logger } from '../utils/logger';
 import { MessageDir, MessageType } from '@prisma/client';
 
 const router = Router();
 
+// Sem esta checagem, qualquer pessoa poderia injetar mensagens falsas e fazer a IA responder a números arbitrários
+function isAuthorizedWebhook(req: Request): boolean {
+  const received = Buffer.from(String(req.query.token || req.headers['x-webhook-secret'] || ''));
+  const expected = Buffer.from(env.WEBHOOK_SECRET);
+  return received.length === expected.length && crypto.timingSafeEqual(received, expected);
+}
+
 // POST /api/webhooks/whatsapp - Webhook receiver for Evolution API / WhatsApp
 router.post('/whatsapp', async (req: Request, res: Response) => {
+  if (!isAuthorizedWebhook(req)) {
+    return res.status(401).json({ error: 'Webhook não autorizado' });
+  }
+
   // Respond fast to avoid webhook timeout
   res.status(200).json({ status: 'received' });
 
@@ -71,7 +83,10 @@ router.post('/whatsapp', async (req: Request, res: Response) => {
       const messageObj = msgData.message || {};
       const messageId = key.id;
       const fromMe = Boolean(key.fromMe);
-      const remoteJid = key.remoteJid || '';
+      // Contatos com identificador oculto (@lid) trazem o telefone real em outro campo
+      const remoteJid = String(key.remoteJid || '').endsWith('@lid')
+        ? key.remoteJidAlt || key.senderPn || ''
+        : key.remoteJid || '';
 
       if (!remoteJid || remoteJid.includes('status@broadcast')) {
         return;
@@ -291,7 +306,7 @@ router.post('/whatsapp', async (req: Request, res: Response) => {
       }
 
       // 7. Enqueue incoming message for FSM / AI processing if AI is active
-      await incomingMessageQueue.add('process-message', {
+      await enqueueIncoming({
         conversationId: conversation.id,
         messageId: savedMessage.id,
         messageContent: content,

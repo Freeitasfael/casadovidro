@@ -38,7 +38,7 @@ function ConfiguracoesContent() {
 
   // AI state
   const [aiProvider, setAiProvider] = useState('gemini');
-  const [aiModel, setAiModel] = useState('gemini-2.0-flash');
+  const [aiModel, setAiModel] = useState('gemini-flash-latest');
   const [aiApiKey, setAiApiKey] = useState('');
   const [aiSystemPrompt, setAiSystemPrompt] = useState('');
   const [aiTemperature, setAiTemperature] = useState(0.7);
@@ -80,7 +80,7 @@ function ConfiguracoesContent() {
       setAddress(s.address || '');
 
       setAiProvider(s.aiProvider || 'gemini');
-      setAiModel(s.aiModel || 'gemini-2.0-flash');
+      setAiModel(s.aiModel || 'gemini-flash-latest');
       setAiSystemPrompt(s.aiSystemPrompt || '');
       setAiTemperature(s.aiTemperature ?? 0.7);
 
@@ -457,7 +457,7 @@ function ConfiguracoesContent() {
                 type="text"
                 value={aiModel}
                 onChange={(e) => setAiModel(e.target.value)}
-                placeholder="gemini-2.0-flash ou gpt-4o-mini"
+                placeholder="gemini-flash-latest ou gpt-4o-mini"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
               />
             </div>
