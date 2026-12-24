@@ -6,7 +6,6 @@ import { env } from '../config/env';
 const PING_INTERVAL_MS = 10 * 60 * 1000; // 10 minutos (Render hiberna após 15 min)
 
 export function startKeepAliveService() {
-  // Só o backend: manter dois serviços grátis acordados estoura as 750h/mês do Render
   const backendUrl = env.BACKEND_URL;
 
   logger.info('[KEEP-ALIVE] Serviço de atividade contínua ativado (Anti-hibernação Render & Supabase).');
@@ -40,5 +39,17 @@ async function executeHeartbeat(backendUrl: string) {
     logger.info(`[KEEP-ALIVE] Render Backend Ping OK (${healthUrl})`);
   } catch (err: any) {
     logger.debug(`[KEEP-ALIVE] Render Backend aviso: ${err.message}`);
+  }
+
+  // 3. Manter a Evolution API acordada: se ela hibernar, o WhatsApp desconecta.
+  // Cada workspace do Render tem 750h grátis/mês, então ela precisa ficar em outro que não o do backend.
+  try {
+    const settings = await prisma.companySettings.findFirst({ select: { evolutionApiUrl: true } });
+    const evolutionUrl = settings?.evolutionApiUrl || process.env.EVOLUTION_API_URL;
+    if (!evolutionUrl) return;
+    await axios.get(evolutionUrl, { timeout: 60000 }); // acordar leva até 1 minuto
+    logger.info('[KEEP-ALIVE] Evolution API Ping OK');
+  } catch (err: any) {
+    logger.warn(`[KEEP-ALIVE] Evolution API não respondeu: ${err.message}`);
   }
 }

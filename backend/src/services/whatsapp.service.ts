@@ -174,10 +174,10 @@ export class EvolutionAPIProvider implements WhatsAppProvider {
 
   async reconnect(instanceName: string): Promise<void> {
     try {
-      await this.request('PUT', `/instance/restart/${instanceName}`);
-    } catch (error) {
-      logger.error('Error reconnecting instance:', error);
-      // Try creating instance again
+      await this.request('POST', `/instance/restart/${instanceName}`);
+    } catch (error: any) {
+      // Só recria se a instância não existir mais; outro erro precisa aparecer
+      if (!error.message.includes('Evolution API error: 404')) throw error;
       await this.createInstance(instanceName);
     }
   }

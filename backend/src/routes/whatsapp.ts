@@ -180,8 +180,8 @@ router.post('/connect', authMiddleware, async (req: AuthRequest, res: Response) 
       const createRes = await provider.createInstance(instanceName);
       qrCode = createRes?.qrcode?.base64 || createRes?.base64 || (typeof createRes?.qrcode === 'string' ? createRes.qrcode : null);
     } catch (err: any) {
-      logger.info(`Create instance info: ${err.message}. Trying reconnect...`);
-      await provider.reconnect(instanceName).catch(() => {});
+      // Já existe: o pedido de QR Code abaixo retoma a conexão
+      logger.info(`Create instance info: ${err.message}`);
     }
 
     // Sem o webhook a Evolution não avisa o sistema quando chega mensagem
