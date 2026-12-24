@@ -14,7 +14,8 @@ export async function ensureAdmin() {
 
   await prisma.admin.create({
     data: {
-      email: env.ADMIN_EMAIL,
+      email: env.ADMIN_EMAIL.trim().toLowerCase(),
+      role: 'admin',
       name: 'Administrador Casa do Vidro',
       passwordHash: await bcrypt.hash(env.ADMIN_PASSWORD, 12),
     },

@@ -76,6 +76,12 @@ services:
       - type: rewrite
         source: /whatsapp
         destination: /whatsapp.html
+      - type: rewrite
+        source: /usuarios
+        destination: /usuarios.html
+      - type: rewrite
+        source: /minha-conta
+        destination: /minha-conta.html
     headers:
       - path: /*
         name: X-Frame-Options

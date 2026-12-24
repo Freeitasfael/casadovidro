@@ -87,6 +87,18 @@ export const api = {
   login: (data: { email: string; password: string }) =>
     apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   me: () => apiRequest('/auth/me'),
+  logout: () => apiRequest('/auth/logout', { method: 'POST' }),
+  changePassword: (data: { currentPassword: string; newPassword: string }) =>
+    apiRequest('/auth/password', { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Usuários (somente administradores)
+  getUsers: () => apiRequest('/users'),
+  createUser: (data: { name: string; email: string; role: string; password: string }) =>
+    apiRequest('/users', { method: 'POST', body: JSON.stringify(data) }),
+  updateUser: (id: string, data: { name?: string; email?: string; role?: string; active?: boolean }) =>
+    apiRequest(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  resetUserPassword: (id: string, password: string) =>
+    apiRequest(`/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ password }) }),
 
   // Dashboard
   getStats: () => apiRequest('/dashboard/stats'),

@@ -5,18 +5,18 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import path from 'path';
-import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
 import { logger } from './utils/logger';
 import prisma from './config/database';
-import { authMiddleware } from './middleware/auth';
+import { authMiddleware, findActiveSession } from './middleware/auth';
 import { startKeepAliveService } from './services/keepAliveService';
 import { seedDemoDataIfEmpty } from './services/seedService';
 import { ensureAdmin, getOrCreateSettings } from './services/bootstrap.service';
 
 // Import Routes
 import authRoutes from './routes/auth';
+import userRoutes from './routes/users';
 import conversationRoutes from './routes/conversations';
 import quoteRoutes from './routes/quotes';
 import calendarRoutes from './routes/calendar';
@@ -49,6 +49,7 @@ const corsOptions: cors.CorsOptions = {
 export const io = new SocketIOServer(server, {
   cors: corsOptions,
 });
+app.set('io', io);
 
 // Middleware
 app.use(helmet({
@@ -96,17 +97,18 @@ app.get(['/health', '/api/health', '/api/keep-alive'], async (req, res) => {
 
 // Mount Routes
 app.use(
-  '/api/auth/login',
+  ['/api/auth/login', '/api/auth/password'],
   rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
     skipSuccessfulRequests: true,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: 'Muitas tentativas de login. Aguarde 15 minutos e tente de novo.' },
+    message: { error: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' },
   })
 );
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/conversations', conversationRoutes);
 app.use('/api/quotes', quoteRoutes);
 app.use('/api/calendar', calendarRoutes);
@@ -118,9 +120,11 @@ app.use('/api/webhooks', webhookRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
 // Socket.IO Real-time Events (somente com sessão válida)
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   try {
-    jwt.verify(String(socket.handshake.auth?.token || ''), env.JWT_SECRET);
+    const session = await findActiveSession(String(socket.handshake.auth?.token || ''));
+    if (!session || session.admin.mustChangePassword) return next(new Error('Não autorizado'));
+    socket.join(`admin:${session.adminId}`);
     next();
   } catch {
     next(new Error('Não autorizado'));

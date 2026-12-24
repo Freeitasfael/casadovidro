@@ -11,10 +11,12 @@ import {
   BrainCircuit,
   QrCode,
   Settings,
+  Users,
   LogOut,
   X,
 } from 'lucide-react';
-import { removeAuthToken } from '@/lib/api';
+import { api, removeAuthToken } from '@/lib/api';
+import { useCurrentUser } from '@/lib/currentUser';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -35,7 +37,15 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleLogout = () => {
+  const user = useCurrentUser();
+  const items =
+    user.role === 'admin'
+      ? [...navigation, { name: 'Usuários', href: '/usuarios', icon: Users }]
+      : navigation;
+
+  const handleLogout = async () => {
+    // Encerra a sessão no servidor; sem internet, sai mesmo assim
+    await api.logout().catch(() => {});
     removeAuthToken();
     if (onCloseMobile) onCloseMobile();
     router.push('/login');
@@ -72,7 +82,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
 
       {/* Navigation Links */}
       <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-        {navigation.map((item) => {
+        {items.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
 
@@ -100,15 +110,20 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
 
       {/* Footer / Account / Logout */}
       <div className="p-4 border-t border-slate-800/80 space-y-3">
-        <div className="flex items-center gap-3 px-2">
+        <Link
+          href="/minha-conta"
+          onClick={isMobile && onCloseMobile ? onCloseMobile : undefined}
+          title="Minha conta e senha"
+          className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-slate-800/60 transition-colors"
+        >
           <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-300 shrink-0">
-            ADM
+            {user.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-slate-200 truncate">Administrador</p>
-            <p className="text-[11px] text-slate-500 truncate">Gestão Operacional</p>
+            <p className="text-xs font-medium text-slate-200 truncate">{user.name}</p>
+            <p className="text-[11px] text-slate-500 truncate">Minha conta e senha</p>
           </div>
-        </div>
+        </Link>
 
         <button
           onClick={handleLogout}

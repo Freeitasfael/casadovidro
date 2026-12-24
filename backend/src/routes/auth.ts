@@ -1,9 +1,11 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
 import prisma from '../config/database';
 import { env } from '../config/env';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
+import { hashPassword, passwordProblem, revokeSessions } from '../services/user.service';
 
 const router = Router();
 
@@ -20,7 +22,7 @@ router.post('/login', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Email e senha inválidos' });
     }
 
-    const admin = await prisma.admin.findUnique({ where: { email } });
+    const admin = await prisma.admin.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (!admin) {
       return res.status(401).json({ error: 'Credenciais inválidas' });
     }
@@ -30,9 +32,14 @@ router.post('/login', async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Credenciais inválidas' });
     }
 
+    if (!admin.active) {
+      return res.status(403).json({ error: 'Seu acesso está desativado. Fale com o administrador.' });
+    }
+
     // Generate token
     const token = jwt.sign({ adminId: admin.id }, env.JWT_SECRET, {
       expiresIn: env.JWT_EXPIRY as any,
+      jwtid: randomUUID(), // dois logins no mesmo segundo geram tokens diferentes
     });
 
     // Create session
@@ -46,6 +53,8 @@ router.post('/login', async (req: Request, res: Response) => {
         expiresAt,
       },
     });
+
+    await prisma.admin.update({ where: { id: admin.id }, data: { lastLoginAt: new Date() } });
 
     // Set cookie
     res.cookie('token', token, {
@@ -61,6 +70,8 @@ router.post('/login', async (req: Request, res: Response) => {
         id: admin.id,
         email: admin.email,
         name: admin.name,
+        role: admin.role,
+        mustChangePassword: admin.mustChangePassword,
       },
     });
   } catch (error) {
@@ -72,10 +83,7 @@ router.post('/login', async (req: Request, res: Response) => {
 // POST /api/auth/logout
 router.post('/logout', authMiddleware, async (req: AuthRequest, res: Response) => {
   try {
-    const token = req.headers.authorization?.slice(7) || req.cookies?.token;
-    if (token) {
-      await prisma.session.deleteMany({ where: { token } });
-    }
+    await prisma.session.deleteMany({ where: { token: req.sessionToken } });
     res.clearCookie('token');
     return res.json({ message: 'Logout realizado com sucesso' });
   } catch (error) {
@@ -93,25 +101,29 @@ router.put('/password', authMiddleware, async (req: AuthRequest, res: Response) 
   try {
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({ error: 'Senhas são obrigatórias' });
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      return res.status(400).json({ error: 'Informe a senha atual' });
     }
-
-    if (newPassword.length < 8) {
-      return res.status(400).json({ error: 'A nova senha deve ter pelo menos 8 caracteres' });
-    }
+    const problem = passwordProblem(newPassword);
+    if (problem) return res.status(400).json({ error: problem });
 
     const admin = await prisma.admin.findUnique({ where: { id: req.adminId } });
-    if (!admin) return res.status(404).json({ error: 'Admin não encontrado' });
+    if (!admin) return res.status(404).json({ error: 'Usuário não encontrado' });
 
-    const isValid = await bcrypt.compare(currentPassword, admin.passwordHash);
-    if (!isValid) return res.status(401).json({ error: 'Senha atual incorreta' });
+    // 400 e não 401: o painel trata 401 como sessão expirada e desloga
+    if (!(await bcrypt.compare(currentPassword, admin.passwordHash))) {
+      return res.status(400).json({ error: 'Senha atual incorreta' });
+    }
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ error: 'A nova senha precisa ser diferente da atual' });
+    }
 
-    const hash = await bcrypt.hash(newPassword, 12);
     await prisma.admin.update({
-      where: { id: req.adminId },
-      data: { passwordHash: hash },
+      where: { id: admin.id },
+      data: { passwordHash: await hashPassword(newPassword), mustChangePassword: false },
     });
+    // Desconecta os outros aparelhos e mantém este
+    await revokeSessions(admin.id, req.app.get('io'), req.sessionToken);
 
     return res.json({ message: 'Senha atualizada com sucesso' });
   } catch (error) {

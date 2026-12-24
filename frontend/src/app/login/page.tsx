@@ -321,6 +321,9 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+        <p style={{ margin: '16px 0 0', textAlign: 'center', fontSize: '12px', color: '#94a3b8' }}>
+          Esqueceu a senha? Peça a um administrador para redefinir.
+        </p>
 
         {/* Security and Credentials Footer */}
         <div

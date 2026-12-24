@@ -154,3 +154,14 @@ export interface CompanySettings {
   testModeOnly?: boolean;
   allowedTestNumbers?: string | null;
 }
+
+export interface PanelUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'user';
+  mustChangePassword: boolean;
+  active?: boolean;
+  lastLoginAt?: string | null;
+  createdAt?: string;
+}
