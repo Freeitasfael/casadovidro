@@ -22,18 +22,9 @@ RUN npm run build
 # ============================================
 # PRODUCTION RUNNER
 # ============================================
-FROM node:20-alpine AS runner
+FROM caddy:2-alpine AS runner
 
-WORKDIR /app
-
-ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
-
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next ./.next
-COPY package*.json next.config.ts ./
-RUN npm ci --omit=dev
+COPY --from=builder /app/out /srv
+COPY Caddyfile /etc/caddy/Caddyfile
 
 EXPOSE 3000
-
-CMD ["npm", "start"]

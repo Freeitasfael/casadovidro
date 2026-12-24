@@ -28,7 +28,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_URL
-        value: https://casadovidro-frontend.onrender.com
+        value: https://casadovidro.onrender.com
       # Primeiro acesso ao painel (senha com 8 caracteres ou mais)
       - key: ADMIN_EMAIL
         sync: false
@@ -41,19 +41,42 @@ services:
       - key: EVOLUTION_API_KEY
         sync: false
 
-  # 2. Frontend (Next.js 16)
+  # 2. Painel (Next.js exportado como site estático)
   - type: web
-    name: casadovidro-frontend
-    env: node
-    plan: free
-    region: ohio
+    name: casadovidro
+    runtime: static
     rootDir: frontend
     buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm start
+    staticPublishPath: out
     envVars:
-      - key: NODE_ENV
-        value: production
-      - key: PORT
-        value: 10000
       - key: NEXT_PUBLIC_API_URL
         value: https://casadovidro-backend.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /login
+        destination: /login.html
+      - type: rewrite
+        source: /agenda
+        destination: /agenda.html
+      - type: rewrite
+        source: /base-conhecimento
+        destination: /base-conhecimento.html
+      - type: rewrite
+        source: /configuracoes
+        destination: /configuracoes.html
+      - type: rewrite
+        source: /configuracoes/calendar/callback
+        destination: /configuracoes/calendar/callback.html
+      - type: rewrite
+        source: /conversas
+        destination: /conversas.html
+      - type: rewrite
+        source: /orcamentos
+        destination: /orcamentos.html
+      - type: rewrite
+        source: /whatsapp
+        destination: /whatsapp.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY

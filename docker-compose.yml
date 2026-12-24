@@ -41,7 +41,7 @@ services:
   # EVOLUTION API (WHATSAPP BAILEYS)
   # ============================================
   evolution-api:
-    image: atendai/evolution-api:v2.1.2
+    image: evoapicloud/evolution-api:v2.3.8
     container_name: vidrobot-evolution-api
     restart: always
     ports:
