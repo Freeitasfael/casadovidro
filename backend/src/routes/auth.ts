@@ -20,7 +20,7 @@ router.post('/login', async (req: Request, res: Response) => {
     if (!admin) {
       const adminCount = await prisma.admin.count().catch(() => 0);
       if (adminCount === 0 && email === 'admin@vidracaria.com') {
-        const passwordHash = await bcrypt.hash('admin123', 10);
+        const passwordHash = await bcrypt.hash(env.ADMIN_INITIAL_PASSWORD, 10);
         admin = await prisma.admin.create({
           data: {
             email: 'admin@vidracaria.com',

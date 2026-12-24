@@ -68,7 +68,7 @@ O painel administrativo abrirá em `http://localhost:3000`.
 
 **Credenciais Padrão de Acesso:**
 - **E-mail:** `admin@vidracaria.com`
-- **Senha:** `admin123`
+- **Senha:** o valor de `ADMIN_INITIAL_PASSWORD` no primeiro login (sem essa variável, `admin123`)
 
 ---
 

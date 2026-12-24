@@ -15,6 +15,12 @@ export const env = {
   // JWT
   JWT_SECRET: process.env.JWT_SECRET || 'dev-secret-change-in-production',
   JWT_EXPIRY: process.env.JWT_EXPIRY || '7d',
+
+  // Senha do primeiro administrador, usada só quando ainda não existe nenhum
+  ADMIN_INITIAL_PASSWORD: process.env.ADMIN_INITIAL_PASSWORD || 'admin123',
+
+  // Pings periódicos contra hibernação (use "false" no plano grátis para não esgotar as horas mensais)
+  KEEP_ALIVE_ENABLED: process.env.KEEP_ALIVE_ENABLED !== 'false',
   
   // Evolution API (WhatsApp)
   EVOLUTION_API_URL: process.env.EVOLUTION_API_URL || 'http://localhost:8080',

@@ -153,7 +153,7 @@ const PORT = env.PORT;
 server.listen(PORT, async () => {
   logger.info(`🚀 VidroBot Server running on http://localhost:${PORT}`);
   logger.info(`📁 Upload directory: ${path.resolve(env.UPLOAD_DIR)}`);
-  startKeepAliveService();
+  if (env.KEEP_ALIVE_ENABLED) startKeepAliveService();
   await seedDemoDataIfEmpty();
 });
 
