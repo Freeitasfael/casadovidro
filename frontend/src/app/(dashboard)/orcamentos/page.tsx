@@ -36,7 +36,7 @@ export default function OrcamentosPage() {
       const res = await api.getQuotes({
         status: statusFilter === 'ALL' ? undefined : statusFilter,
       });
-      setQuotes(res.data || []);
+      setQuotes(res.quotes || []);
     } catch (err) {
       console.error('Error loading quotes:', err);
     } finally {

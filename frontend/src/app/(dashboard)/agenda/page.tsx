@@ -31,7 +31,7 @@ export default function AgendaPage() {
     try {
       setLoading(true);
       const res = await api.getAppointments();
-      setAppointments(res.data || []);
+      setAppointments(res.appointments || []);
     } catch (err) {
       console.error('Failed to load appointments:', err);
     } finally {
