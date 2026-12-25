@@ -15,8 +15,8 @@ export const WhatsAppMediaModal: React.FC<WhatsAppMediaModalProps> = ({ mediaUrl
       {/* Botão Fechar no canto superior direito */}
       <button 
         onClick={onClose}
-        className="absolute top-5 right-5 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition-colors cursor-pointer"
-        title="Fechar visualização"
+        className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition-colors cursor-pointer"
+        aria-label="Fechar visualização"
       >
         ✕
       </button>
@@ -30,7 +30,7 @@ export const WhatsAppMediaModal: React.FC<WhatsAppMediaModalProps> = ({ mediaUrl
           <a 
             href={mediaUrl} 
             download="whatsapp-media" 
-            className="px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg text-xs font-semibold backdrop-blur-md cursor-pointer transition-colors"
+            className="px-4 py-3 bg-white/20 hover:bg-white/30 text-white rounded-lg text-xs font-semibold backdrop-blur-md cursor-pointer transition-colors"
           >
             Baixar Arquivo
           </a>

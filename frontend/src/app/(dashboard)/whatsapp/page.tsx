@@ -193,7 +193,7 @@ export default function WhatsAppConnectionPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Conexão WhatsApp
           </h2>
           <p className="text-xs text-slate-400 mt-1">
@@ -201,7 +201,7 @@ export default function WhatsAppConnectionPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span
             className={`px-3 py-1 rounded-full text-xs font-semibold border flex items-center gap-1.5 ${
               isMock
@@ -226,11 +226,11 @@ export default function WhatsAppConnectionPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Card: Connection Status & QR Code */}
-        <div className="glass-panel rounded-3xl p-6 border border-slate-800 space-y-5">
-          <div className="flex items-center justify-between">
+        <div className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div
-                className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
+                className={`w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center ${
                   isConnected ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
                 }`}
               >
@@ -284,7 +284,7 @@ export default function WhatsAppConnectionPage() {
               </div>
             </div>
           ) : (
-            <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 text-center space-y-4">
+            <div className="p-4 sm:p-6 rounded-2xl bg-slate-900/60 border border-slate-800 text-center space-y-4">
               <div className="space-y-1">
                 <h4 className="text-sm font-semibold text-white">Instância Desconectada</h4>
                 <p className="text-xs text-slate-400">
@@ -294,7 +294,7 @@ export default function WhatsAppConnectionPage() {
                 </p>
               </div>
 
-              <div className="w-64 h-64 mx-auto bg-white p-3 rounded-2xl shadow-xl flex flex-col items-center justify-center border">
+              <div className="w-64 max-w-full min-h-64 mx-auto bg-white p-3 rounded-2xl shadow-xl flex flex-col items-center justify-center border">
                 {statusData?.qrCode ? (
                   <>
                     <img
@@ -304,7 +304,7 @@ export default function WhatsAppConnectionPage() {
                           : `data:image/png;base64,${statusData.qrCode}`
                       }
                       alt="Escaneie o QR Code"
-                      className="w-full h-full object-contain"
+                      className="w-full aspect-square object-contain"
                     />
                     <p className="text-xs text-slate-500 mt-2 font-medium">
                       O código expira em <span className="font-bold text-emerald-600">{qrCountdown}s</span>
@@ -341,7 +341,8 @@ export default function WhatsAppConnectionPage() {
                       placeholder="Ex: 5534984265379"
                       value={simNumber}
                       onChange={(e) => setSimNumber(e.target.value)}
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs font-mono focus:outline-none focus:border-amber-400"
+                      inputMode="tel"
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs font-mono focus:outline-none focus:border-amber-400"
                     />
                     <button
                       type="submit"
@@ -358,9 +359,9 @@ export default function WhatsAppConnectionPage() {
         </div>
 
         {/* Right Card: Test Message & Diagnostics */}
-        <div className="glass-panel rounded-3xl p-6 border border-slate-800 space-y-5">
+        <div className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
@@ -378,11 +379,12 @@ export default function WhatsAppConnectionPage() {
                 type="text"
                 required
                 placeholder="Ex: 34 98426-5379 (código 55 inserido automaticamente)"
+                inputMode="tel"
                 value={testNumber}
                 onChange={(e) => setTestNumber(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
               />
-              <p className="text-[10px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-500 mt-1">
                 Pode digitar com ou sem DDD/55 (ex: 34 98426-5379 ou 34 9916-1289).
               </p>
             </div>
@@ -433,9 +435,9 @@ export default function WhatsAppConnectionPage() {
       </div>
 
       {/* Evolution API Integration Form */}
-      <div className="glass-panel rounded-3xl p-6 border border-slate-800 space-y-4">
+      <div className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-slate-800">
-          <div className="w-10 h-10 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-2xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
             <Server className="w-5 h-5" />
           </div>
           <div>
@@ -486,7 +488,7 @@ export default function WhatsAppConnectionPage() {
             />
           </div>
 
-          <div className="md:col-span-3 flex items-center justify-between pt-2">
+          <div className="md:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             {settingsFeedback ? (
               <span
                 className={`text-xs ${

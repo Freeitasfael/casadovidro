@@ -19,6 +19,7 @@ import {
   CalendarCheck,
   ArrowRightLeft,
   Key,
+  AlertCircle,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
@@ -264,7 +265,7 @@ function ConfiguracoesContent() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Configurações do Sistema
           </h2>
           <p className="text-xs text-slate-400 mt-1">
@@ -272,16 +273,28 @@ function ConfiguracoesContent() {
           </p>
         </div>
 
+        {/* No celular fica preso embaixo: o botão Salvar está longe do topo da página */}
         {feedback && (
-          <div className="px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <div
+            role="status"
+            className={`fixed z-40 inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:static px-3.5 py-3 lg:py-1.5 rounded-xl border text-xs flex items-center gap-2 shadow-xl lg:shadow-none ${
+              feedback.startsWith('Erro')
+                ? 'bg-rose-950 lg:bg-rose-500/10 border-rose-500/40 text-rose-200'
+                : 'bg-emerald-950 lg:bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
+            }`}
+          >
+            {feedback.startsWith('Erro') ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
             <span>{feedback}</span>
           </div>
         )}
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-800 pb-2 text-xs overflow-x-auto">
+      <div className="flex gap-2 border-b border-slate-800 pb-2 text-xs overflow-x-auto no-scrollbar -mx-4 px-4 sm:-mx-5 sm:px-5 md:-mx-6 md:px-6 lg:mx-0 lg:px-0">
         {[
           { id: 'empresa', label: 'Empresa', icon: Building },
           { id: 'regras', label: 'Regras & Grupos', icon: Shield },
@@ -313,7 +326,7 @@ function ConfiguracoesContent() {
 
       {/* Tab: Regras WhatsApp & Grupos (NEW) */}
       {activeTab === 'regras' && (
-        <form onSubmit={handleSaveRules} className="glass-panel rounded-3xl p-6 border border-slate-800 max-w-3xl space-y-5 text-xs">
+        <form onSubmit={handleSaveRules} className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 max-w-3xl space-y-5 text-xs">
           <div>
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Shield className="w-4 h-4 text-cyan-400" />
@@ -330,7 +343,7 @@ function ConfiguracoesContent() {
                 type="checkbox"
                 checked={testModeOnly}
                 onChange={(e) => setTestModeOnly(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-0 bg-slate-800 border-slate-700"
+                className="w-5 h-5 shrink-0 mt-0.5 rounded accent-blue-500 focus:ring-0 bg-slate-800 border-slate-700"
               />
               <div>
                 <span className="font-semibold text-white block">
@@ -343,7 +356,7 @@ function ConfiguracoesContent() {
             </label>
 
             {testModeOnly && (
-              <div className="pt-2 pl-7 space-y-1">
+              <div className="pt-2 sm:pl-7 space-y-1">
                 <label className="block text-slate-300 font-medium text-xs">
                   Telefones Autorizados para Teste (separados por vírgula):
                 </label>
@@ -354,7 +367,7 @@ function ConfiguracoesContent() {
                   placeholder="Ex: 553499161289, 5534984265379"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
                 />
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[11px] text-slate-500">
                   Os números informados (+55 34 9916-1289 e 34 98426-5379) já estão cadastrados na lista de permissão.
                 </p>
               </div>
@@ -367,7 +380,7 @@ function ConfiguracoesContent() {
                 type="checkbox"
                 checked={allowGroups}
                 onChange={(e) => setAllowGroups(e.target.checked)}
-                className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-0 bg-slate-800 border-slate-700"
+                className="w-5 h-5 shrink-0 mt-0.5 rounded accent-blue-500 focus:ring-0 bg-slate-800 border-slate-700"
               />
               <div>
                 <span className="font-semibold text-white block">
@@ -383,7 +396,7 @@ function ConfiguracoesContent() {
           <button
             type="submit"
             disabled={saving}
-            className="py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
+            className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Salvar Regras de Atendimento</span>
@@ -393,7 +406,7 @@ function ConfiguracoesContent() {
 
       {/* Tab: Empresa */}
       {activeTab === 'empresa' && (
-        <form onSubmit={handleSaveCompany} className="glass-panel rounded-3xl p-6 border border-slate-800 max-w-2xl space-y-4 text-xs">
+        <form onSubmit={handleSaveCompany} className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 max-w-2xl space-y-4 text-xs">
           <div>
             <label className="block text-slate-300 font-medium mb-1">Nome Fantasia da Empresa</label>
             <input
@@ -427,7 +440,7 @@ function ConfiguracoesContent() {
           <button
             type="submit"
             disabled={saving}
-            className="py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
+            className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Salvar Informações</span>
@@ -437,8 +450,8 @@ function ConfiguracoesContent() {
 
       {/* Tab: IA */}
       {activeTab === 'ia' && (
-        <form onSubmit={handleSaveAi} className="glass-panel rounded-3xl p-6 border border-slate-800 max-w-3xl space-y-4 text-xs">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSaveAi} className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 max-w-3xl space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-slate-300 font-medium mb-1">Provedor de IA</label>
               <select
@@ -473,7 +486,7 @@ function ConfiguracoesContent() {
                 onChange={(e) => setAiApiKey(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
               />
-              <Key className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <Key className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             </div>
           </div>
 
@@ -508,7 +521,7 @@ function ConfiguracoesContent() {
           <button
             type="submit"
             disabled={saving}
-            className="py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
+            className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Salvar Configuração de IA</span>
@@ -518,7 +531,7 @@ function ConfiguracoesContent() {
 
       {/* Tab: Notificações */}
       {activeTab === 'notificacoes' && (
-        <form onSubmit={handleSaveNotifications} className="glass-panel rounded-3xl p-6 border border-slate-800 max-w-2xl space-y-5 text-xs">
+        <form onSubmit={handleSaveNotifications} className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 max-w-2xl space-y-5 text-xs">
           <div>
             <label className="block text-slate-300 font-medium mb-1">
               WhatsApp do Proprietário (para receber alertas instantâneos)
@@ -548,7 +561,7 @@ function ConfiguracoesContent() {
                   type="checkbox"
                   checked={item.checked}
                   onChange={(e) => item.setter(e.target.checked)}
-                  className="w-4 h-4 rounded text-blue-600 focus:ring-0 bg-slate-800 border-slate-700"
+                  className="w-5 h-5 shrink-0 rounded accent-blue-500 focus:ring-0 bg-slate-800 border-slate-700"
                 />
                 <span className="text-slate-200">{item.label}</span>
               </label>
@@ -558,7 +571,7 @@ function ConfiguracoesContent() {
           <button
             type="submit"
             disabled={saving}
-            className="py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
+            className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Salvar Alertas</span>
@@ -570,22 +583,22 @@ function ConfiguracoesContent() {
       {activeTab === 'agenda' && (
         <div className="space-y-6 max-w-3xl text-xs">
           {/* Card: Google Calendar OAuth Integration */}
-          <div className="glass-panel rounded-3xl p-6 border border-slate-800 space-y-5">
+          <div className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                <div className="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-white flex flex-wrap items-center gap-x-2 gap-y-1">
                     Sincronização Google Calendar
                     {calendarConnected ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                         Conectado
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
                         Desconectado
                       </span>
                     )}
@@ -637,8 +650,8 @@ function ConfiguracoesContent() {
 
             {calendarConnected ? (
               <div className="space-y-4">
-                <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
-                  <div>
+                <div className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 break-words">
                     <span className="text-[11px] text-slate-400 block">Conta Google Vinculada</span>
                     <span className="text-xs font-semibold text-white font-mono">
                       {googleEmail || 'Conta Google autenticada'}
@@ -683,10 +696,10 @@ function ConfiguracoesContent() {
           </div>
 
           {/* Form: Agenda Parameters */}
-          <form onSubmit={handleSaveCalendar} className="glass-panel rounded-3xl p-6 border border-slate-800 space-y-4">
+          <form onSubmit={handleSaveCalendar} className="glass-panel rounded-3xl p-4 sm:p-6 border border-slate-800 space-y-4">
             <h3 className="text-sm font-bold text-white mb-2">Parâmetros das Visitas Técnicas</h3>
             
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-slate-300 font-medium mb-1">Duração da Visita (minutos)</label>
                 <input
@@ -713,7 +726,7 @@ function ConfiguracoesContent() {
                 type="checkbox"
                 checked={autoConfirmVisits}
                 onChange={(e) => setAutoConfirmVisits(e.target.checked)}
-                className="w-4 h-4 rounded text-blue-600 focus:ring-0 bg-slate-800 border-slate-700"
+                className="w-5 h-5 shrink-0 rounded accent-blue-500 focus:ring-0 bg-slate-800 border-slate-700"
               />
               <span className="text-slate-200">Confirmar automaticamente visitas marcadas sem aprovação manual</span>
             </label>
@@ -721,7 +734,7 @@ function ConfiguracoesContent() {
             <button
               type="submit"
               disabled={saving}
-              className="py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
+              className="w-full sm:w-auto py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
             >
               <Save className="w-4 h-4" />
               <span>Salvar Parâmetros da Agenda</span>

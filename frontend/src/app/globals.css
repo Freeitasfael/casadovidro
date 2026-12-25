@@ -1,5 +1,23 @@
 @import "tailwindcss";
 
+@theme {
+  /* O slate-500 padrão fica abaixo do contraste mínimo de leitura neste fundo escuro */
+  --color-slate-500: #8593a8;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
 @layer base {
   :root {
     --background: #090d16;
@@ -13,6 +31,26 @@
     --muted: #64748b;
     --accent: #38bdf8;
   }
+
+  /* Celular e tablet: áreas de toque confortáveis para o dedo */
+  @media (max-width: 1023px) {
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+    }
+
+    /* Só botões de ícone: nos de texto, um mínimo fixo deixaria o botão encolher abaixo do texto */
+    button:is([aria-label], [title]) {
+      min-width: 44px;
+    }
+
+    select,
+    input:not([type="checkbox"], [type="radio"], [type="range"]) {
+      min-height: 44px;
+    }
+  }
 }
 
 body {
@@ -20,6 +58,29 @@ body {
   color: var(--foreground);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
+}
+
+/* Abaixo de 16px o iPhone dá zoom sozinho ao tocar no campo */
+@media (max-width: 1023px), (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --text-xs: 0.8125rem;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom sleek scrollbar */
@@ -42,21 +103,23 @@ body {
 }
 
 /* Glassmorphism helpers */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
+@layer components {
+  .glass-panel {
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
 
-.glass-card {
-  background: rgba(30, 41, 59, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
+  .glass-card {
+    background: rgba(30, 41, 59, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
 
-.glass-card:hover {
-  border-color: rgba(56, 189, 248, 0.3);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  .glass-card:hover {
+    border-color: rgba(56, 189, 248, 0.3);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  }
 }

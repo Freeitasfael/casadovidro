@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Bell, Check, Wifi, WifiOff, Menu } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -16,6 +16,24 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [loading, setLoading] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  // Fecha as notificações ao tocar fora ou apertar Esc
+  useEffect(() => {
+    if (!showNotifications) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!popoverRef.current?.contains(e.target as Node)) setShowNotifications(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowNotifications(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [showNotifications]);
 
   const fetchStatus = async () => {
     try {
@@ -61,7 +79,8 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   };
 
   return (
-    <header className="h-16 glass-panel border-b border-slate-800/80 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20 bg-[#090d16]/90 backdrop-blur-md">
+    <header className="shrink-0 relative z-20 border-b border-slate-800 bg-[#0c1220] safe-top">
+      <div className="h-14 sm:h-16 px-2 sm:px-6 flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Mobile Hamburger Menu Button */}
         {onOpenMobileMenu && (
@@ -86,7 +105,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
         {/* WhatsApp Live Status Pill */}
         <Link
           href="/whatsapp"
-          className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+          className={`flex items-center gap-1.5 sm:gap-2 px-3 h-10 lg:h-8 rounded-full text-xs font-medium border transition-colors ${
             whatsappConnected === true
               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
               : 'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20'
@@ -117,8 +136,9 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
         </Link>
 
         {/* Notifications Popover */}
-        <div className="relative">
+        <div className="relative" ref={popoverRef}>
           <button
+            aria-expanded={showNotifications}
             onClick={() => setShowNotifications(!showNotifications)}
             className="p-2 rounded-xl bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/60 transition-all relative cursor-pointer"
             title="Notificações"
@@ -126,14 +146,14 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce">
+              <span className="absolute -top-1 -right-1 bg-blue-500 text-white text-[11px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-72 sm:w-88 glass-panel rounded-2xl border border-slate-700/80 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 max-w-[calc(100vw-2rem)]">
+            <div className="absolute right-0 mt-2 w-80 sm:w-88 bg-[#0c1220] rounded-2xl border border-slate-700 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 max-w-[calc(100vw-1rem)]">
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                 <span className="font-semibold text-sm text-slate-200">Notificações</span>
                 {unreadCount > 0 && (
@@ -147,7 +167,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                 )}
               </div>
 
-              <div className="max-h-72 overflow-y-auto divide-y divide-slate-800/60 py-1">
+              <div className="max-h-[60dvh] sm:max-h-72 overflow-y-auto overscroll-contain divide-y divide-slate-800/60 py-1">
                 {notifications.length === 0 ? (
                   <div className="py-8 text-center text-xs text-slate-500">
                     Nenhuma notificação no momento.
@@ -162,7 +182,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                     >
                       <p className="text-xs font-semibold text-slate-200">{notif.title}</p>
                       <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">{notif.content}</p>
-                      <span className="text-[10px] text-slate-500 mt-1 block">
+                      <span className="text-[11px] text-slate-500 mt-1 block">
                         {new Date(notif.createdAt).toLocaleTimeString('pt-BR', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -175,6 +195,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             </div>
           )}
         </div>
+      </div>
       </div>
     </header>
   );

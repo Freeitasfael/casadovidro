@@ -18,6 +18,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatPhone, statusLabel } from '@/lib/labels';
 
 interface WhatsAppContactDrawerProps {
   isOpen: boolean;
@@ -98,7 +99,7 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
   const rawPhone = client.phone || conversation?.phone || '';
   const cleanPhone = rawPhone.replace(/\D/g, '');
   const displayName = client.name || rawPhone || 'Contato WhatsApp';
-  const conversationState = conversation?.state ? String(conversation.state).replace('_', ' ') : 'NOVO';
+  const conversationState = statusLabel(conversation?.state);
   const aiActive = conversation?.aiEnabled !== false;
 
   const copyToClipboard = (text: string) => {
@@ -135,14 +136,14 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
 
   return (
     <>
-      {/* Mobile backdrop */}
+      {/* Abaixo de 1536px o painel abre por cima do chat */}
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-xs z-40 lg:hidden"
+        className="fixed inset-0 bg-black/60 z-40 2xl:hidden"
         onClick={onClose}
       />
 
       <aside
-        className="fixed inset-y-0 right-0 z-50 w-full sm:w-96 max-w-[100vw] bg-[#0c1220] border-l border-slate-800 flex flex-col h-full overflow-hidden shrink-0 shadow-2xl lg:static lg:z-auto lg:w-80 xl:w-96 animate-in slide-in-from-right duration-200"
+        className="fixed inset-y-0 right-0 z-50 w-full sm:w-96 bg-[#0c1220] border-l border-slate-800 flex flex-col overflow-hidden shrink-0 shadow-2xl safe-top 2xl:static 2xl:z-auto 2xl:shadow-none animate-in slide-in-from-right duration-200"
         aria-label="Painel de informações do contato"
       >
         {/* Top Header estilo WhatsApp Web */}
@@ -171,7 +172,7 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
         </div>
 
         {/* Conteúdo com rolagem */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-800/80 bg-slate-950/40">
+        <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-slate-800/80 bg-slate-950/40 safe-bottom">
           {/* ======================================================== */}
           {/* SEÇÃO 1: PERFIL HERO & AVATAR */}
           {/* ======================================================== */}
@@ -190,7 +191,7 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
               </span>
             </div>
 
-            <h3 className="font-bold text-base text-white leading-snug max-w-full px-2">
+            <h3 className="font-bold text-base text-white leading-snug max-w-full px-2 break-words">
               {displayName}
             </h3>
 
@@ -198,9 +199,9 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
               Cliente Casa do Vidro
             </span>
 
-            <div className="flex items-center gap-2 mt-3 font-mono text-xs text-slate-300 bg-slate-800/70 px-3.5 py-1.5 rounded-xl border border-slate-700/80">
+            <div className="flex items-center gap-2 mt-3 font-mono text-xs text-slate-300 bg-slate-800/70 pl-3.5 pr-1 lg:pr-3.5 lg:py-1.5 rounded-xl border border-slate-700/80">
               <Phone className="w-3.5 h-3.5 text-cyan-400" />
-              <span>{rawPhone}</span>
+              <span>{formatPhone(rawPhone)}</span>
               <button
                 onClick={() => copyToClipboard(cleanPhone)}
                 className="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-white transition-colors cursor-pointer"
@@ -220,14 +221,14 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
                 href={`https://wa.me/${cleanPhone}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-600/30 transition-all"
+                className="flex items-center justify-center gap-1.5 py-3 lg:py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-md shadow-emerald-600/30 transition-all"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>WhatsApp Web</span>
+                <span>Abrir WhatsApp</span>
               </a>
               <a
                 href={`tel:${cleanPhone}`}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition-all"
+                className="flex items-center justify-center gap-1.5 py-3 lg:py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition-all"
               >
                 <Phone className="w-3.5 h-3.5" />
                 <span>Ligar</span>
@@ -300,17 +301,17 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex flex-col gap-1">
-                <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
+                <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
                   <Tag className="w-3 h-3 text-cyan-400" />
                   Etapa
                 </span>
-                <span className="font-semibold text-slate-200 capitalize">
+                <span className="font-semibold text-slate-200">
                   {conversationState}
                 </span>
               </div>
 
               <div className="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex flex-col gap-1">
-                <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
+                <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
                   <Bot className="w-3 h-3 text-cyan-400" />
                   Atendimento IA
                 </span>
@@ -327,7 +328,7 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
             {/* Observações Internas */}
             {(notes || metadata.notes) && (
               <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 text-xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                   Observações:
                 </span>
                 <p className="text-slate-300 leading-relaxed whitespace-pre-wrap">
@@ -405,7 +406,7 @@ export const WhatsAppContactDrawer: React.FC<WhatsAppContactDrawerProps> = ({
                         rel="noopener noreferrer"
                         className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 text-xs text-blue-400 hover:text-blue-300 transition-colors"
                       >
-                        <span className="truncate max-w-[220px]">{item.url}</span>
+                        <span className="truncate min-w-0">{item.url}</span>
                         <FileText className="w-3.5 h-3.5 shrink-0 ml-2" />
                       </a>
                     ))

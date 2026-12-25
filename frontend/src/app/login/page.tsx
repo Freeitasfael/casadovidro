@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         backgroundColor: '#090d16',
         display: 'flex',
         alignItems: 'center',
@@ -88,7 +88,7 @@ export default function LoginPage() {
           WebkitBackdropFilter: 'blur(20px)',
           border: '1px solid rgba(255, 255, 255, 0.12)',
           borderRadius: '24px',
-          padding: '40px 32px',
+          padding: 'clamp(28px, 7vw, 40px) clamp(20px, 6vw, 32px)',
           boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 40px -10px rgba(37, 99, 235, 0.2)',
           position: 'relative',
           zIndex: 10,
@@ -222,7 +222,7 @@ export default function LoginPage() {
                   backgroundColor: '#0f172a',
                   border: '1px solid #334155',
                   color: '#f8fafc',
-                  fontSize: '14px',
+                  fontSize: '16px',
                   outline: 'none',
                   transition: 'all 0.2s',
                 }}
@@ -271,7 +271,7 @@ export default function LoginPage() {
                   backgroundColor: '#0f172a',
                   border: '1px solid #334155',
                   color: '#f8fafc',
-                  fontSize: '14px',
+                  fontSize: '16px',
                   outline: 'none',
                   transition: 'all 0.2s',
                 }}
@@ -290,7 +290,7 @@ export default function LoginPage() {
               background: 'linear-gradient(135deg, #2563eb, #06b6d4)',
               color: '#ffffff',
               fontWeight: 700,
-              fontSize: '14px',
+              fontSize: '16px',
               border: 'none',
               cursor: loading ? 'not-allowed' : 'pointer',
               opacity: loading ? 0.7 : 1,

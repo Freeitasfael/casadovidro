@@ -5,18 +5,13 @@ import {
   BrainCircuit,
   Plus,
   UploadCloud,
-  FileText,
   Trash2,
   CheckCircle,
-  AlertCircle,
-  X,
-  File,
   Sparkles,
-  ToggleLeft,
-  ToggleRight,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { KnowledgeDoc } from '@/types';
+import { Modal } from '@/components/ui/Modal';
 
 export default function BaseConhecimentoPage() {
   const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
@@ -114,10 +109,10 @@ export default function BaseConhecimentoPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               Base de Conhecimento da IA
             </h2>
-            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 flex items-center gap-1">
+            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 hidden sm:flex items-center gap-1 whitespace-nowrap">
               <Sparkles className="w-3 h-3" /> RAG Especializado
             </span>
           </div>
@@ -126,21 +121,21 @@ export default function BaseConhecimentoPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={() => setFileModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700/80 flex items-center gap-2 transition-all cursor-pointer"
+            className="flex-1 sm:flex-none whitespace-nowrap px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700/80 flex items-center gap-2 transition-all cursor-pointer"
           >
             <UploadCloud className="w-4 h-4 text-cyan-400" />
-            <span>Subir PDF / Arquivo</span>
+            <span>Enviar arquivo</span>
           </button>
 
           <button
             onClick={() => setManualModal(true)}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs shadow-lg shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
+            className="flex-1 sm:flex-none whitespace-nowrap px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs shadow-lg shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Nova Informação / FAQ</span>
+            <span>Nova informação</span>
           </button>
         </div>
       </div>
@@ -159,13 +154,13 @@ export default function BaseConhecimentoPage() {
           docs.map((doc) => (
             <div
               key={doc.id}
-              className={`glass-card rounded-2xl p-5 border transition-all flex flex-col justify-between ${
-                doc.isActive ? 'border-slate-800 hover:border-blue-500/30' : 'border-slate-850 opacity-60'
+              className={`glass-card rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between ${
+                doc.isActive ? 'border-slate-800 hover:border-blue-500/30' : 'border-slate-800 opacity-60'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  <span className="text-[11px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
                     {doc.type}
                   </span>
 
@@ -195,7 +190,7 @@ export default function BaseConhecimentoPage() {
                 <button
                   onClick={() => handleDelete(doc.id)}
                   className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                  title="Excluir"
+                  aria-label="Excluir"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -207,120 +202,96 @@ export default function BaseConhecimentoPage() {
 
       {/* Manual FAQ Modal */}
       {manualModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="w-full max-w-lg glass-panel rounded-2xl sm:rounded-3xl border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <h3 className="text-base font-bold text-white">Adicionar Conhecimento à IA</h3>
-              <button
-                onClick={() => setManualModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
+        <Modal title="Adicionar conhecimento à IA" onClose={() => setManualModal(false)}>
+          <form onSubmit={handleCreateManual} className="space-y-4 text-xs">
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Título do Tópico</label>
+              <input
+                type="text"
+                required
+                placeholder="Ex: Tabela de Prazos de Instalação para Box Blindex"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
+              />
             </div>
 
-            <form onSubmit={handleCreateManual} className="py-4 space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Título do Tópico</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ex: Tabela de Prazos de Instalação para Box Blindex"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
-                />
-              </div>
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Conteúdo Explicativo / Regras</label>
+              <textarea
+                required
+                rows={6}
+                placeholder="Instruções claras que a IA usará ao conversar com os clientes..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Conteúdo Explicativo / Regras</label>
-                <textarea
-                  required
-                  rows={6}
-                  placeholder="Instruções claras que a IA usará ao conversar com os clientes..."
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500 font-mono"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setManualModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30"
-                >
-                  {saving ? 'Salvando...' : 'Salvar no Conhecimento'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="pt-3 border-t border-slate-800 flex justify-end gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
+              <button
+                type="button"
+                onClick={() => setManualModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30"
+              >
+                {saving ? 'Salvando...' : 'Salvar no Conhecimento'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* File Upload Modal */}
       {fileModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="w-full max-w-md glass-panel rounded-2xl sm:rounded-3xl border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <h3 className="text-base font-bold text-white">Upload de Catálogo / Documento</h3>
-              <button
-                onClick={() => setFileModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
+        <Modal title="Enviar catálogo ou documento" onClose={() => setFileModal(false)}>
+          <form onSubmit={handleUploadFile} className="space-y-4 text-xs">
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Título de Referência (Opcional)</label>
+              <input
+                type="text"
+                placeholder="Ex: Catálogo Esquadrias Linha Suprema 2026"
+                value={fileTitle}
+                onChange={(e) => setFileTitle(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
+              />
             </div>
 
-            <form onSubmit={handleUploadFile} className="py-4 space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Título de Referência (Opcional)</label>
-                <input
-                  type="text"
-                  placeholder="Ex: Catálogo Esquadrias Linha Suprema 2026"
-                  value={fileTitle}
-                  onChange={(e) => setFileTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
-                />
-              </div>
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Selecione o Arquivo (PDF ou TXT)</label>
+              <input
+                type="file"
+                required
+                accept=".pdf,.txt,.docx"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                className="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 text-xs"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Selecione o Arquivo (PDF ou TXT)</label>
-                <input
-                  type="file"
-                  required
-                  accept=".pdf,.txt,.docx"
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  className="w-full p-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 text-xs"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFileModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || !selectedFile}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30"
-                >
-                  {saving ? 'Enviando...' : 'Fazer Upload'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="pt-3 border-t border-slate-800 flex justify-end gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
+              <button
+                type="button"
+                onClick={() => setFileModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving || !selectedFile}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30"
+              >
+                {saving ? 'Enviando...' : 'Fazer Upload'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

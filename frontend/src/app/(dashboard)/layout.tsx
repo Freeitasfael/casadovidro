@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import { BottomNav } from '@/components/layout/BottomNav';
@@ -13,6 +13,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [authorized, setAuthorized] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -34,7 +35,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#090d16]">
+    <div className="flex h-dvh overflow-hidden bg-[#090d16] safe-x">
       {/* Desktop Sidebar & Mobile Drawer Overlay */}
       <Sidebar
         mobileOpen={mobileMenuOpen}
@@ -43,13 +44,20 @@ export default function DashboardLayout({
 
       <div className="flex-1 flex flex-col min-w-0">
         <Header onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 p-3 sm:p-5 md:p-6 lg:p-8 pb-20 lg:pb-8 overflow-y-auto">
+        {/* Conversas ocupa a tela toda e rola por dentro; as demais páginas rolam aqui */}
+        <main
+          className={`flex-1 min-h-0 ${
+            pathname === '/conversas'
+              ? 'overflow-hidden lg:p-5'
+              : 'overflow-y-auto p-4 sm:p-5 md:p-6 lg:p-8'
+          }`}
+        >
           {children}
         </main>
-      </div>
 
-      {/* Mobile Bottom Navigation */}
-      <BottomNav onOpenMenu={() => setMobileMenuOpen(true)} />
+        {/* Mobile Bottom Navigation */}
+        <BottomNav onOpenMenu={() => setMobileMenuOpen(true)} />
+      </div>
     </div>
   );
 }

@@ -95,7 +95,7 @@ export const api = {
     }),
   toggleAi: (id: string, aiEnabled: boolean) =>
     apiRequest(`/conversations/${id}/toggle-ai`, {
-      method: 'POST',
+      method: 'PUT',
       body: JSON.stringify({ aiEnabled }),
     }),
   updateState: (id: string, state: string) =>

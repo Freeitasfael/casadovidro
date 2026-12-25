@@ -5,17 +5,15 @@ import {
   Calendar as CalendarIcon,
   Clock,
   MapPin,
-  User,
   Plus,
-  CheckCircle2,
   CalendarCheck,
-  AlertCircle,
-  Link2,
-  X,
   Phone,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { formatPhone } from '@/lib/labels';
 import { Appointment } from '@/types';
+import { Modal } from '@/components/ui/Modal';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 export default function AgendaPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -31,7 +29,7 @@ export default function AgendaPage() {
     try {
       setLoading(true);
       const res = await api.getAppointments();
-      setAppointments(res.data || []);
+      setAppointments(res.appointments || res.data || []);
     } catch (err) {
       console.error('Failed to load appointments:', err);
     } finally {
@@ -72,7 +70,7 @@ export default function AgendaPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
         <div>
-          <h2 className="text-2xl font-bold text-white tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Agenda de Visitas Técnicas
           </h2>
           <p className="text-xs text-slate-400 mt-1">
@@ -105,12 +103,10 @@ export default function AgendaPage() {
           appointments.map((appt) => (
             <div
               key={appt.id}
-              className="glass-card rounded-2xl p-5 border border-slate-800 space-y-4 hover:border-blue-500/30 transition-all"
+              className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-3 hover:border-blue-500/30 transition-all"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  {appt.status}
-                </span>
+                <StatusBadge status={appt.status} />
                 <span className="text-[11px] text-slate-400 flex items-center gap-1">
                   <Clock className="w-3 h-3 text-slate-500" />
                   {appt.durationMinutes} min
@@ -118,14 +114,19 @@ export default function AgendaPage() {
               </div>
 
               <div>
-                <h4 className="text-sm font-bold text-white">{appt.client?.name || 'Cliente'}</h4>
-                <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-1">
-                  <Phone className="w-3 h-3 text-slate-500" />
-                  {appt.client?.phone || 'Telefone não disponível'}
-                </p>
+                <h4 className="text-sm font-bold text-white break-words">{appt.client?.name || 'Cliente'}</h4>
+                {appt.client?.phone && (
+                  <a
+                    href={`tel:+${appt.client.phone.replace(/\D/g, '')}`}
+                    className="min-h-11 lg:min-h-0 text-xs text-slate-300 hover:text-white inline-flex items-center gap-1.5 lg:mt-1"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-cyan-400" />
+                    {formatPhone(appt.client.phone)}
+                  </a>
+                )}
               </div>
 
-              <div className="pt-2 border-t border-slate-800/80 space-y-2 text-xs">
+              <div className="pt-3 border-t border-slate-800/80 space-y-2 text-xs">
                 <div className="flex items-start gap-2 text-slate-300">
                   <CalendarCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
                   <span className="font-semibold text-cyan-200">
@@ -139,10 +140,16 @@ export default function AgendaPage() {
                   </span>
                 </div>
 
-                <div className="flex items-start gap-2 text-slate-400">
-                  <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                  <span className="text-[11px] line-clamp-2">{appt.address}</span>
-                </div>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(appt.address)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Abrir no mapa"
+                  className="min-h-11 lg:min-h-0 flex items-center gap-2 text-slate-300 hover:text-white"
+                >
+                  <MapPin className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <span className="line-clamp-2 underline decoration-slate-600 underline-offset-2">{appt.address}</span>
+                </a>
               </div>
             </div>
           ))
@@ -151,85 +158,73 @@ export default function AgendaPage() {
 
       {/* New Appointment Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-          <div className="w-full max-w-md glass-panel rounded-2xl sm:rounded-3xl border border-slate-700 p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <h3 className="text-base font-bold text-white">Agendar Visita Técnica</h3>
-              <button
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
+        <Modal title="Agendar visita técnica" onClose={() => setModalOpen(false)}>
+          <form onSubmit={handleCreateAppointment} className="space-y-3.5 text-xs">
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Nome do Cliente</label>
+              <input
+                type="text"
+                required
+                placeholder="Ex: Carlos Oliveira"
+                value={newClientName}
+                onChange={(e) => setNewClientName(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
+              />
             </div>
 
-            <form onSubmit={handleCreateAppointment} className="py-4 space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Nome do Cliente</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ex: Carlos Oliveira"
-                  value={newClientName}
-                  onChange={(e) => setNewClientName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
-                />
-              </div>
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">WhatsApp / Telefone</label>
+              <input
+                type="text"
+                required
+                placeholder="Ex: 11988887777"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">WhatsApp / Telefone</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ex: 11988887777"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
-                />
-              </div>
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Endereço da Medição</label>
+              <input
+                type="text"
+                required
+                placeholder="Rua, número, bairro, cidade"
+                value={newAddress}
+                onChange={(e) => setNewAddress(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Endereço da Medição</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Rua, número, bairro, cidade"
-                  value={newAddress}
-                  onChange={(e) => setNewAddress(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
-                />
-              </div>
+            <div>
+              <label className="block text-slate-300 font-medium mb-1">Data e Hora</label>
+              <input
+                type="datetime-local"
+                required
+                value={newDate}
+                onChange={(e) => setNewDate(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Data e Hora</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={newDate}
-                  onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
-                />
-              </div>
-
-              <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30"
-                >
-                  {submitting ? 'Salvando...' : 'Confirmar Visita'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="pt-3 border-t border-slate-800 flex justify-end gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs shadow-md shadow-blue-600/30"
+              >
+                {submitting ? 'Salvando...' : 'Confirmar Visita'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

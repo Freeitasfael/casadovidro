@@ -55,7 +55,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
                 Casa do Vidro
               </span>
             </div>
-            <p className="text-[10px] text-cyan-400 font-medium truncate">Sistema de Atendimento</p>
+            <p className="text-[11px] text-cyan-400 font-medium truncate">Sistema de Atendimento</p>
           </div>
         </div>
 
@@ -81,7 +81,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
               key={item.href}
               href={item.href}
               onClick={isMobile && onCloseMobile ? onCloseMobile : undefined}
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition-all duration-200 group ${
+              className={`flex items-center gap-3 px-3.5 py-3 lg:py-2.5 rounded-xl font-medium text-sm transition-all duration-200 group ${
                 isActive
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
@@ -124,7 +124,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   return (
     <>
       {/* 1. Desktop Fixed Sidebar */}
-      <aside className="hidden lg:flex w-64 glass-panel border-r border-slate-800 flex-col h-screen sticky top-0 z-30 select-none">
+      <aside className="hidden lg:flex w-64 glass-panel border-r border-slate-800 flex-col h-full shrink-0 z-30 select-none">
         {renderNavContent(false)}
       </aside>
 
@@ -138,7 +138,9 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
 
       {/* 3. Mobile Slide-out Aside */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] glass-panel border-r border-slate-800 bg-[#090d16]/98 flex flex-col h-full select-none transition-transform duration-300 ease-in-out lg:hidden shadow-2xl ${
+        inert={!mobileOpen}
+        aria-label="Menu"
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-slate-800 bg-[#0c1220] flex flex-col h-full safe-top safe-bottom select-none transition-transform duration-300 ease-in-out lg:hidden shadow-2xl ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
