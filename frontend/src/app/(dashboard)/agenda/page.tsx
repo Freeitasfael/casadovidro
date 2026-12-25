@@ -7,6 +7,7 @@ import {
   MapPin,
   Plus,
   CalendarCheck,
+  CheckCircle2,
   Phone,
 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -24,6 +25,8 @@ export default function AgendaPage() {
   const [newAddress, setNewAddress] = useState('');
   const [newDate, setNewDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadAppointments = async () => {
     try {
@@ -45,13 +48,18 @@ export default function AgendaPage() {
     e.preventDefault();
     try {
       setSubmitting(true);
-      await api.createAppointment({
+      setFormError(null);
+      const created = await api.createAppointment({
         clientName: newClientName,
         phone: newPhone,
         address: newAddress,
         scheduledAt: new Date(newDate).toISOString(),
-        durationMinutes: 60,
       });
+      // O telefone pode já ser de um cliente cadastrado com outro nome: mostra em quem a visita caiu
+      setNotice(
+        `Visita agendada para ${created.client?.name || newClientName}.` +
+          (created.eventDetails?.calendarSynced ? '' : ' Ela não foi enviada ao Google Agenda.')
+      );
       setModalOpen(false);
       setNewClientName('');
       setNewPhone('');
@@ -59,7 +67,7 @@ export default function AgendaPage() {
       setNewDate('');
       await loadAppointments();
     } catch (err: any) {
-      alert(err.message || 'Falha ao agendar visita');
+      setFormError(err.message || 'Falha ao agendar visita');
     } finally {
       setSubmitting(false);
     }
@@ -80,7 +88,11 @@ export default function AgendaPage() {
 
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setModalOpen(true)}
+            onClick={() => {
+              setFormError(null);
+              setNotice(null);
+              setModalOpen(true);
+            }}
             className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs shadow-lg shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -88,6 +100,16 @@ export default function AgendaPage() {
           </button>
         </div>
       </div>
+
+      {notice && (
+        <p
+          role="status"
+          className="flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-200 text-xs"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {notice}
+        </p>
+      )}
 
       {/* Appointments List Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -177,7 +199,9 @@ export default function AgendaPage() {
               <input
                 type="text"
                 required
-                placeholder="Ex: 11988887777"
+                inputMode="tel"
+                autoComplete="off"
+                placeholder="Ex: 34 98888-7777"
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
@@ -206,6 +230,12 @@ export default function AgendaPage() {
                 className="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-blue-500"
               />
             </div>
+
+            {formError && (
+              <p role="alert" className="px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-200">
+                {formError}
+              </p>
+            )}
 
             <div className="pt-3 border-t border-slate-800 flex justify-end gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
               <button

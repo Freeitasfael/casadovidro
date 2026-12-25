@@ -3,6 +3,7 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 import prisma from '../config/database';
 import { calendarService } from '../services/calendar.service';
 import { notificationService } from '../services/notification.service';
+import { parseTypedPhone } from '../utils/phone';
 
 const router = Router();
 
@@ -106,22 +107,41 @@ router.get('/appointments', authMiddleware, async (req: AuthRequest, res: Respon
 // POST /api/calendar/appointments - Create appointment
 router.post('/appointments', authMiddleware, async (req: AuthRequest, res: Response) => {
   try {
-    const { clientId, quoteId, scheduledAt, address, serviceType, collectedInfo } = req.body;
+    const { clientId, clientName, phone, quoteId, scheduledAt, address, serviceType, collectedInfo } = req.body;
 
-    if (!clientId || !scheduledAt || !address) {
+    const name = String(clientName ?? '').trim();
+    const visitAddress = String(address ?? '').trim();
+    if ((!clientId && !(name && phone)) || !scheduledAt || !visitAddress) {
       return res.status(400).json({ error: 'Cliente, data e endereço são obrigatórios' });
     }
 
-    const client = await prisma.client.findUnique({ where: { id: clientId } });
-    if (!client) return res.status(404).json({ error: 'Cliente não encontrado' });
-
     const scheduleDate = new Date(scheduledAt);
-    
+    if (isNaN(scheduleDate.getTime())) {
+      return res.status(400).json({ error: 'Data inválida' });
+    }
+
+    let client;
+    if (clientId) {
+      client = await prisma.client.findUnique({ where: { id: clientId } });
+      if (!client) return res.status(404).json({ error: 'Cliente não encontrado' });
+    } else {
+      // Cadastro manual pelo painel: reaproveita quem já tem esse telefone e não troca o nome existente
+      const clientPhone = parseTypedPhone(phone);
+      if (!clientPhone) {
+        return res.status(400).json({ error: 'Telefone inválido. Informe o DDD e o número.' });
+      }
+      client = await prisma.client.upsert({
+        where: { phone: clientPhone },
+        update: {},
+        create: { phone: clientPhone, name, address: visitAddress },
+      });
+    }
+
     // Create event in Google Calendar
     const calendarResult = await calendarService.createEvent(
       client.name || '',
       client.phone,
-      address,
+      visitAddress,
       scheduleDate,
       serviceType || '',
       collectedInfo || {},
@@ -132,13 +152,14 @@ router.post('/appointments', authMiddleware, async (req: AuthRequest, res: Respo
     const settings = await prisma.companySettings.findFirst();
     const appointment = await prisma.appointment.create({
       data: {
-        clientId,
+        clientId: client.id,
         quoteId: quoteId || null,
         calendarEventId: calendarResult.eventId || null,
         scheduledAt: scheduleDate,
         durationMinutes: settings?.visitDuration || 60,
-        address,
-        status: calendarResult.success ? 'scheduled' : 'pending_confirmation',
+        address: visitAddress,
+        // Sempre 'scheduled': é o que a sincronização busca para enviar ao Google depois de conectado
+        status: 'scheduled',
         eventDetails: {
           serviceType,
           collectedInfo,
@@ -156,13 +177,14 @@ router.post('/appointments', authMiddleware, async (req: AuthRequest, res: Respo
       });
     }
 
-    // Notify owner
+    // Notify owner (o servidor roda em UTC; sem o fuso a hora sairia errada)
+    const timeZone = settings?.timezone || 'America/Sao_Paulo';
     await notificationService.notifyVisitBooked(
       client.name || '',
       client.phone,
-      scheduleDate.toLocaleDateString('pt-BR'),
-      scheduleDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      address
+      scheduleDate.toLocaleDateString('pt-BR', { timeZone }),
+      scheduleDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone }),
+      visitAddress
     );
 
     return res.json(appointment);

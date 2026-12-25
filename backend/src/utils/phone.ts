@@ -1,6 +1,18 @@
 // backend/src/utils/phone.ts
 // Normalizador canônico oficial documentado
 
+/**
+ * Telefone digitado por uma pessoa (com ou sem 55, com ou sem o 9º dígito, celular ou fixo),
+ * no mesmo formato em que o WhatsApp grava os clientes. Retorna null se estiver incompleto.
+ */
+export function parseTypedPhone(typed: unknown): string | null {
+  let digits = String(typed ?? '').replace(/\D/g, '').replace(/^0+/, '');
+  // 10 ou 11 dígitos são sempre DDD + número, inclusive no DDD 55
+  if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
+  const { normalized } = normalizeBrazilianPhone(digits);
+  return /^55[1-9]{2}(9\d{8}|[2-5]\d{7})$/.test(normalized) ? normalized : null;
+}
+
 export function normalizeBrazilianPhone(rawPhone: string): { valid: boolean; normalized: string } {
   let digits = rawPhone.replace(/\D/g, '');
   
