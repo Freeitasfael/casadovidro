@@ -5,6 +5,7 @@ import { isValidTransition, shouldAIRespond, AI_INACTIVE_STATES } from './states
 import { createAIProvider, ChatMessage } from '../services/ai.service';
 import { createWhatsAppProvider } from '../services/whatsapp.service';
 import { notificationService } from '../services/notification.service';
+import { continueScheduling, wantsVisit } from './visit-scheduling';
 
 interface ProcessResult {
   response?: string;
@@ -13,7 +14,10 @@ interface ProcessResult {
   collectedData?: Record<string, any>;
   shouldNotify?: boolean;
   notificationType?: string;
+  notificationReason?: string;
 }
+
+const VISIT_INTRO = 'Claro! Vamos agendar sua visita técnica. 😊';
 
 export class ConversationMachine {
   
@@ -78,7 +82,7 @@ export class ConversationMachine {
         return this.handleAguardandoArquivoState(conversation, messageContent, messageType, hasMedia, aiProvider, settings);
       
       case ConversationState.AGUARDANDO_AGENDAMENTO:
-        return this.handleAguardandoAgendamentoState(conversation, messageContent, aiProvider, settings);
+        return this.handleAguardandoAgendamentoState(conversation, messageContent, messageType, hasMedia, aiProvider, settings);
       
       default:
         return {};
@@ -128,10 +132,13 @@ export class ConversationMachine {
     // Generate welcome + contextual response
     const systemPrompt = this.buildSystemPrompt(settings, collectedData);
     const chatHistory = this.buildChatHistory(conversation.messages);
+    const visitRequested = wantsVisit(conversation, messageContent, intent);
     
-    let response: string;
+    let response = '';
     
-    if (intent.intent === 'saudacao' || intent.confidence < 0.6) {
+    if (visitRequested) {
+      // The scheduling flow below writes the reply
+    } else if (intent.intent === 'saudacao' || intent.confidence < 0.6) {
       // Simple greeting - send welcome
       response = `Olá! 👋 Seja bem-vindo(a) à ${companyName}!\n\nSerá um prazer atender você.\n\nVocê gostaria de solicitar um orçamento novo ou falar sobre um orçamento que já foi realizado?`;
     } else {
@@ -150,6 +157,13 @@ export class ConversationMachine {
         collectedInfo: collectedData,
       },
     });
+
+    if (visitRequested) {
+      return this.startScheduling(
+        conversation, messageContent, intent, collectedData, aiProvider, settings,
+        `Olá! 👋 Seja bem-vindo(a) à ${companyName}!\n\n${VISIT_INTRO}`
+      );
+    }
 
     return {
       response,
@@ -171,8 +185,7 @@ export class ConversationMachine {
     };
 
     // Analyze intent
-    const contextSummary = this.summarizeCollectedData(collectedData);
-    const intent = await aiProvider.analyzeIntent(messageContent, contextSummary);
+    const intent = await aiProvider.analyzeIntent(messageContent, this.intentContext(conversation, collectedData));
 
     // Check for old quote intent
     if (intent.intent === 'orcamento_antigo') {
@@ -216,6 +229,10 @@ export class ConversationMachine {
     const servico = collectedData.servico || intent.entities?.servico || intent.entities?.tipo_produto;
     if (servico) {
       collectedData.servico = servico;
+    }
+
+    if (!hasMedia && wantsVisit(conversation, messageContent, intent)) {
+      return this.startScheduling(conversation, messageContent, intent, collectedData, aiProvider, settings, VISIT_INTRO);
     }
 
     // Build AI response
@@ -265,10 +282,7 @@ export class ConversationMachine {
       ...(conversation.collectedData as Record<string, any>),
     };
 
-    const intent = await aiProvider.analyzeIntent(
-      messageContent,
-      this.summarizeCollectedData(collectedData)
-    );
+    const intent = await aiProvider.analyzeIntent(messageContent, this.intentContext(conversation, collectedData));
 
     // Check for human request
     if (intent.intent === 'atendimento_humano') {
@@ -305,6 +319,10 @@ export class ConversationMachine {
         shouldNotify: true,
         notificationType: 'file_received',
       };
+    }
+
+    if (wantsVisit(conversation, messageContent, intent)) {
+      return this.startScheduling(conversation, messageContent, intent, collectedData, aiProvider, settings, VISIT_INTRO);
     }
 
     // Check if client has project/quadro
@@ -367,21 +385,10 @@ export class ConversationMachine {
       }
     } else if (hasProject === false && hasQuadro === false && hasMedidas === false) {
       // No project, no quadro, no measurements - need visit
-      newState = ConversationState.AGUARDANDO_AGENDAMENTO;
-      
-      const quoteRequest = conversation.quoteRequests[0];
-      if (quoteRequest) {
-        await prisma.quoteRequest.update({
-          where: { id: quoteRequest.id },
-          data: {
-            needsVisit: true,
-            collectedInfo: collectedData,
-            status: 'AGUARDANDO_VISITA',
-          },
-        });
-      }
-
-      response = `Sem problemas! Nesse caso, podemos agendar uma visita para avaliar o local, realizar o levantamento necessário e reunir as informações para o orçamento.\n\nPara agendar, preciso do endereço da obra. Pode me informar?`;
+      return this.startScheduling(
+        conversation, messageContent, intent, collectedData, aiProvider, settings,
+        'Sem problemas! Nesse caso, podemos agendar uma visita para avaliar o local e tirar as medidas para o orçamento.'
+      );
     } else {
       // Continue collecting info
       const systemPrompt = this.buildSystemPrompt(settings, collectedData);
@@ -419,7 +426,7 @@ export class ConversationMachine {
     };
 
     // Check for human request
-    const intent = await aiProvider.analyzeIntent(messageContent);
+    const intent = await aiProvider.analyzeIntent(messageContent, this.intentContext(conversation, collectedData));
     if (intent.intent === 'atendimento_humano') {
       return this.transferToHuman(conversation, 'Cliente solicitou atendimento humano');
     }
@@ -452,6 +459,10 @@ export class ConversationMachine {
       };
     }
 
+    if (wantsVisit(conversation, messageContent, intent)) {
+      return this.startScheduling(conversation, messageContent, intent, collectedData, aiProvider, settings, VISIT_INTRO);
+    }
+
     // No file - remind or handle
     const systemPrompt = this.buildSystemPrompt(settings, collectedData);
     const chatHistory = this.buildChatHistory(conversation.messages);
@@ -464,9 +475,58 @@ export class ConversationMachine {
     };
   }
 
+  /** O cliente quer uma visita: a partir daqui quem conduz é o fluxo de agendamento. */
+  private async startScheduling(
+    conversation: any,
+    messageContent: string,
+    intent: any,
+    collectedData: Record<string, any>,
+    aiProvider: any,
+    settings: any,
+    intro: string
+  ): Promise<ProcessResult> {
+    const quoteRequest = conversation.quoteRequests[0];
+    if (quoteRequest) {
+      await prisma.quoteRequest.update({
+        where: { id: quoteRequest.id },
+        data: { needsVisit: true, collectedInfo: collectedData, status: 'AGUARDANDO_VISITA' },
+      });
+    }
+    return this.schedule(conversation, messageContent, intent, collectedData, aiProvider, settings, intro);
+  }
+
+  private async schedule(
+    conversation: any,
+    messageContent: string,
+    intent: any,
+    collectedData: Record<string, any>,
+    aiProvider: any,
+    settings: any,
+    intro?: string
+  ): Promise<ProcessResult> {
+    const { needsHuman, ...result } = await continueScheduling({
+      conversation,
+      text: messageContent,
+      intent,
+      collectedData,
+      settings,
+      intro,
+      answerQuestion: () => {
+        const chatHistory = this.buildChatHistory(conversation.messages);
+        chatHistory.push({ role: 'user', content: messageContent });
+        return aiProvider.generateResponse(this.buildSystemPrompt(settings, collectedData), chatHistory);
+      },
+    });
+    return needsHuman
+      ? { ...result, shouldNotify: true, notificationType: 'ai_help', notificationReason: 'Combinar a visita técnica com o cliente' }
+      : result;
+  }
+
   private async handleAguardandoAgendamentoState(
     conversation: any,
     messageContent: string,
+    messageType: string,
+    hasMedia: boolean,
     aiProvider: any,
     settings: any
   ): Promise<ProcessResult> {
@@ -474,50 +534,41 @@ export class ConversationMachine {
       ...(conversation.collectedData as Record<string, any>),
     };
 
-    const intent = await aiProvider.analyzeIntent(messageContent, this.summarizeCollectedData(collectedData));
+    if (hasMedia && (messageType === 'DOCUMENT' || messageType === 'IMAGE')) {
+      collectedData.arquivo_recebido = true;
+      return {
+        response: 'Recebi seu arquivo e já deixei junto do seu atendimento! ✅\n\nPodemos continuar com a visita: me responda a mensagem anterior, por favor.',
+        collectedData,
+      };
+    }
+
+    const intent = await aiProvider.analyzeIntent(messageContent, this.intentContext(conversation, collectedData));
 
     // Check for human request
     if (intent.intent === 'atendimento_humano') {
       return this.transferToHuman(conversation, 'Cliente solicitou atendimento humano');
     }
 
-    // Extract address if provided
-    if (intent.entities?.endereco) collectedData.endereco = intent.entities.endereco;
-    if (intent.entities?.bairro) collectedData.bairro = intent.entities.bairro;
-    if (intent.entities?.cidade) collectedData.cidade = intent.entities.cidade;
     if (intent.entities?.nome) {
       collectedData.nome = intent.entities.nome;
-      await prisma.client.update({
+      conversation.client = await prisma.client.update({
         where: { id: conversation.clientId },
         data: { name: intent.entities.nome },
       });
     }
 
+    const result = await this.schedule(conversation, messageContent, intent, collectedData, aiProvider, settings);
+
     // Update client address
-    if (collectedData.endereco) {
+    const { endereco, bairro, cidade } = result.collectedData || {};
+    if (endereco && endereco !== collectedData.endereco) {
       await prisma.client.update({
         where: { id: conversation.clientId },
-        data: {
-          address: collectedData.endereco,
-          neighborhood: collectedData.bairro || undefined,
-          city: collectedData.cidade || undefined,
-        },
+        data: { address: endereco, neighborhood: bairro || undefined, city: cidade || undefined },
       });
     }
 
-    // Build AI response for scheduling context
-    const systemPrompt = this.buildSystemPrompt(settings, collectedData);
-    const chatHistory = this.buildChatHistory(conversation.messages);
-    chatHistory.push({ role: 'user', content: messageContent });
-    const response = await aiProvider.generateResponse(systemPrompt, chatHistory);
-
-    // Note: Actual calendar scheduling is handled by the calendar service
-    // when enough data is collected. The AI response will guide the conversation.
-
-    return {
-      response,
-      collectedData,
-    };
+    return result;
   }
 
   private async handleOldQuote(
@@ -635,6 +686,7 @@ Regras OBRIGATÓRIAS:
 - NÃO realize cálculos financeiros
 - NÃO prometa prazos sem informação autorizada
 - NÃO invente dados da empresa
+- NÃO combine dia ou horário de visita e NUNCA diga que uma visita está marcada: o sistema cuida disso depois que o cliente aceitar a visita
 - Se o cliente solicitar uma pessoa, respeite IMEDIATAMENTE
 - Quando houver dúvida técnica, indique que o responsável poderá esclarecer
 
@@ -643,7 +695,7 @@ Fluxo de atendimento:
 2. Para orçamento novo: coletar tipo de serviço, verificar se tem projeto/quadro/medidas
 3. Se tem quadro de esquadrias: solicitar envio do documento
 4. Se tem medidas suficientes: registrar e encaminhar ao responsável
-5. Se não tem medidas nem projeto: oferecer visita técnica
+5. Se não tem medidas nem projeto: perguntar se deseja agendar uma visita técnica
 6. Para Blindex/box: perguntar tipo, dimensões, quantidade
 7. Para orçamento antigo: solicitar nome e encaminhar ao responsável
 
@@ -676,6 +728,13 @@ IMPORTANTE: Sua função é apenas triagem. Colete informações e encaminhe ao 
         collectedData[key] = value;
       }
     }
+  }
+
+  /** A última mensagem enviada dá sentido a respostas curtas como "sim" ou "pode ser". */
+  private intentContext(conversation: any, collectedData: Record<string, any>): string {
+    const last = this.buildChatHistory(conversation.messages).filter((m) => m.role === 'assistant').pop();
+    const summary = this.summarizeCollectedData(collectedData);
+    return last ? `${summary}\nÚltima mensagem que enviamos ao cliente: "${last.content}"` : summary;
   }
 
   private summarizeCollectedData(data: Record<string, any>): string {

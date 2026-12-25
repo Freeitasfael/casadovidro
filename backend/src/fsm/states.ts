@@ -2,7 +2,11 @@ import { ConversationState } from '@prisma/client';
 
 // State definitions with allowed transitions
 export const STATE_TRANSITIONS: Record<ConversationState, ConversationState[]> = {
-  NOVO: [ConversationState.EM_TRIAGEM, ConversationState.TRANSFERIDO_HUMANO],
+  NOVO: [
+    ConversationState.EM_TRIAGEM,
+    ConversationState.AGUARDANDO_AGENDAMENTO,
+    ConversationState.TRANSFERIDO_HUMANO,
+  ],
   EM_TRIAGEM: [
     ConversationState.AGUARDANDO_INFORMACOES,
     ConversationState.AGUARDANDO_ARQUIVO,
@@ -20,6 +24,7 @@ export const STATE_TRANSITIONS: Record<ConversationState, ConversationState[]> =
   ],
   AGUARDANDO_ARQUIVO: [
     ConversationState.AGUARDANDO_ORCAMENTO,
+    ConversationState.AGUARDANDO_AGENDAMENTO,
     ConversationState.AGUARDANDO_INFORMACOES,
     ConversationState.TRANSFERIDO_HUMANO,
     ConversationState.FINALIZADO,

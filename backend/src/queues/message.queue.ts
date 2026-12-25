@@ -115,7 +115,7 @@ export const incomingMessageWorker = new Worker(
               await notificationService.notifyAINeedsHelp(
                 client.name || '',
                 client.phone,
-                'Cliente solicitou atendimento humano',
+                result.notificationReason || 'Cliente solicitou atendimento humano',
               );
               break;
           }

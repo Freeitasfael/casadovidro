@@ -2,7 +2,9 @@ import { Router, Response } from 'express';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import prisma from '../config/database';
 import { calendarService } from '../services/calendar.service';
-import { notificationService } from '../services/notification.service';
+import { visitService, visitTimezone, PENDING_STATUS } from '../services/visit.service';
+import { formatWhen, toLocalDate } from '../utils/datetime';
+import { outgoingMessageQueue } from '../queues/message.queue';
 import { parseTypedPhone } from '../utils/phone';
 
 const router = Router();
@@ -68,8 +70,14 @@ router.post('/sync-all', authMiddleware, async (req: AuthRequest, res: Response)
 router.get('/slots', authMiddleware, async (req: AuthRequest, res: Response) => {
   try {
     const { date, days = '5' } = req.query;
-    const startDate = date ? new Date(date as string) : new Date();
-    const slots = await calendarService.getAvailableSlots(startDate, parseInt(days as string));
+    const settings = await prisma.companySettings.findFirst();
+    const timeZone = visitTimezone(settings);
+    const from = toLocalDate(date ? new Date(date as string) : new Date(), timeZone);
+    const count = Math.min(Math.max(parseInt(days as string, 10) || 5, 1), 31);
+    const slots = (await visitService.availableSlots(settings, from, count)).map((slot) => ({
+      dateTime: slot,
+      label: formatWhen(slot, timeZone),
+    }));
     return res.json({ slots });
   } catch (error) {
     return res.status(500).json({ error: 'Erro ao consultar horários' });
@@ -177,20 +185,41 @@ router.post('/appointments', authMiddleware, async (req: AuthRequest, res: Respo
       });
     }
 
-    // Notify owner (o servidor roda em UTC; sem o fuso a hora sairia errada)
-    const timeZone = settings?.timezone || 'America/Sao_Paulo';
-    await notificationService.notifyVisitBooked(
-      client.name || '',
-      client.phone,
-      scheduleDate.toLocaleDateString('pt-BR', { timeZone }),
-      scheduleDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone }),
-      visitAddress
-    );
+    await visitService.notifyOwner(settings, client, scheduleDate, visitAddress);
 
     return res.json(appointment);
   } catch (error) {
     console.error('Error creating appointment:', error);
     return res.status(500).json({ error: 'Erro ao criar agendamento' });
+  }
+});
+
+// PUT /api/calendar/appointments/:id/confirm - Aprova a visita pedida na conversa e avisa o cliente
+router.put('/appointments/:id/confirm', authMiddleware, async (req: AuthRequest, res: Response) => {
+  try {
+    const current = await prisma.appointment.findUnique({ where: { id: req.params.id } });
+    if (!current) return res.status(404).json({ error: 'Agendamento não encontrado' });
+    if (current.status === PENDING_STATUS && current.scheduledAt <= new Date()) {
+      return res.status(400).json({ error: 'O horário dessa visita já passou. Combine outro com o cliente.' });
+    }
+
+    const result = await visitService.confirmPending(req.params.id);
+    if (!result) return res.status(409).json({ error: 'Essa visita não está mais aguardando confirmação.' });
+
+    const { appointment, client } = result;
+    const conversationId = (appointment.eventDetails as Record<string, any>)?.conversationId;
+    if (conversationId) {
+      const when = formatWhen(appointment.scheduledAt, visitTimezone(await prisma.companySettings.findFirst()));
+      await outgoingMessageQueue.add('send-message', {
+        conversationId,
+        content: `Sua visita está confirmada! ✅\n\n📅 ${when}\n📍 ${appointment.address}\n\nSe precisar mudar, é só avisar por aqui.`,
+        clientPhone: client.phone,
+      });
+    }
+    return res.json({ ...appointment, client });
+  } catch (error) {
+    console.error('Error confirming appointment:', error);
+    return res.status(500).json({ error: 'Erro ao confirmar a visita' });
   }
 });
 

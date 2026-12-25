@@ -1,14 +1,20 @@
 import { google, calendar_v3 } from 'googleapis';
 import prisma from '../config/database';
+import { env } from '../config/env';
 import { logger } from '../utils/logger';
 
 export class CalendarService {
+  // As credenciais podem vir das configurações ou das variáveis de ambiente do servidor
+  private credentials(settings: any) {
+    return {
+      id: settings?.googleClientId || env.GOOGLE_CLIENT_ID,
+      secret: settings?.googleClientSecret || env.GOOGLE_CLIENT_SECRET,
+    };
+  }
+
   private getOAuth2Client(settings: any) {
-    const oauth2Client = new google.auth.OAuth2(
-      settings.googleClientId,
-      settings.googleClientSecret,
-      process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3000/configuracoes/calendar/callback'
-    );
+    const { id, secret } = this.credentials(settings);
+    const oauth2Client = new google.auth.OAuth2(id, secret, env.GOOGLE_REDIRECT_URI);
 
     if (settings.googleRefreshToken) {
       oauth2Client.setCredentials({
@@ -21,8 +27,9 @@ export class CalendarService {
 
   async getAuthUrl(): Promise<string> {
     const settings = await prisma.companySettings.findFirst();
-    if (!settings?.googleClientId || !settings?.googleClientSecret) {
-      throw new Error('Google Calendar não configurado. Configure o Client ID e Secret nas configurações.');
+    const { id, secret } = this.credentials(settings);
+    if (!id || !secret) {
+      throw new Error('Faltam as credenciais do Google: cadastre GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no servidor.');
     }
 
     const oauth2Client = this.getOAuth2Client(settings);
@@ -113,126 +120,25 @@ export class CalendarService {
     return { total: appointments.length, synced };
   }
 
-  async getAvailableSlots(
-    date: Date,
-    daysAhead: number = 5
-  ): Promise<{ date: string; time: string; dateTime: Date }[]> {
+  /** Períodos ocupados no Google Agenda. Vazio se não estiver conectado ou se a consulta falhar. */
+  async getBusyTimes(from: Date, to: Date): Promise<{ start: Date; end: Date }[]> {
     const settings = await prisma.companySettings.findFirst();
-    if (!settings?.calendarConnected || !settings?.googleRefreshToken) {
-      logger.warn('Google Calendar not connected, returning empty slots');
-      return [];
-    }
+    if (!settings?.calendarConnected || !settings?.googleRefreshToken) return [];
 
     try {
-      const oauth2Client = this.getOAuth2Client(settings);
-      const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
-
-      const startDate = new Date(date);
-      const endDate = new Date(date);
-      endDate.setDate(endDate.getDate() + daysAhead);
-
-      // Get existing events
-      const events = await calendar.events.list({
-        calendarId: settings.googleCalendarId || 'primary',
-        timeMin: startDate.toISOString(),
-        timeMax: endDate.toISOString(),
-        singleEvents: true,
-        orderBy: 'startTime',
+      const calendar = google.calendar({ version: 'v3', auth: this.getOAuth2Client(settings) });
+      const id = settings.googleCalendarId || 'primary';
+      const { data } = await calendar.freebusy.query({
+        requestBody: { timeMin: from.toISOString(), timeMax: to.toISOString(), items: [{ id }] },
       });
-
-      const busySlots = (events.data.items || [])
-        .filter(e => e.start?.dateTime && e.end?.dateTime)
-        .map(e => ({
-          start: new Date(e.start!.dateTime!),
-          end: new Date(e.end!.dateTime!),
-        }));
-
-      // Parse working hours
-      const workingHours = settings.workingHours as any || {
-        start: '08:00',
-        end: '18:00',
-        days: [1, 2, 3, 4, 5], // Mon-Fri
-      };
-
-      const visitDuration = settings.visitDuration || 60;
-      const interval = settings.visitInterval || 30;
-
-      // Generate available slots
-      const slots: { date: string; time: string; dateTime: Date }[] = [];
-      const current = new Date(startDate);
-
-      while (current < endDate && slots.length < 10) {
-        const dayOfWeek = current.getDay();
-        
-        if (workingHours.days?.includes(dayOfWeek)) {
-          const [startHour, startMin] = (workingHours.start || '08:00').split(':').map(Number);
-          const [endHour, endMin] = (workingHours.end || '18:00').split(':').map(Number);
-
-          const slotStart = new Date(current);
-          slotStart.setHours(startHour, startMin, 0, 0);
-
-          const dayEnd = new Date(current);
-          dayEnd.setHours(endHour, endMin, 0, 0);
-
-          while (slotStart < dayEnd && slots.length < 10) {
-            const slotEnd = new Date(slotStart);
-            slotEnd.setMinutes(slotEnd.getMinutes() + visitDuration);
-
-            // Check if slot is available
-            const isAvailable = !busySlots.some(busy => {
-              const bufferStart = new Date(busy.start);
-              bufferStart.setMinutes(bufferStart.getMinutes() - interval);
-              const bufferEnd = new Date(busy.end);
-              bufferEnd.setMinutes(bufferEnd.getMinutes() + interval);
-              return slotStart < bufferEnd && slotEnd > bufferStart;
-            });
-
-            // Only future slots
-            if (isAvailable && slotStart > new Date()) {
-              slots.push({
-                date: slotStart.toLocaleDateString('pt-BR', { 
-                  weekday: 'long', 
-                  day: '2-digit', 
-                  month: '2-digit',
-                  year: 'numeric',
-                }),
-                time: slotStart.toLocaleTimeString('pt-BR', { 
-                  hour: '2-digit', 
-                  minute: '2-digit' 
-                }),
-                dateTime: new Date(slotStart),
-              });
-            }
-
-            slotStart.setMinutes(slotStart.getMinutes() + visitDuration + interval);
-          }
-        }
-
-        current.setDate(current.getDate() + 1);
-      }
-
-      await prisma.integrationLog.create({
-        data: {
-          service: 'calendar',
-          action: 'getAvailableSlots',
-          status: 'success',
-          response: { slotsFound: slots.length },
-        },
-      }).catch(() => {});
-
-      return slots;
+      const result = Object.values(data.calendars || {})[0];
+      if (result?.errors?.length) throw new Error(result.errors[0].reason || 'freebusy');
+      return (result?.busy || []).map((b) => ({ start: new Date(b.start!), end: new Date(b.end!) }));
     } catch (error: any) {
-      logger.error('Failed to get calendar slots:', error);
-
+      logger.error('Failed to read Google Calendar busy times:', error);
       await prisma.integrationLog.create({
-        data: {
-          service: 'calendar',
-          action: 'getAvailableSlots',
-          status: 'error',
-          errorMessage: error.message,
-        },
+        data: { service: 'calendar', action: 'getBusyTimes', status: 'error', errorMessage: error.message },
       }).catch(() => {});
-
       return [];
     }
   }

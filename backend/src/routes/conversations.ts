@@ -338,6 +338,12 @@ router.post('/:id/simulate-step', authMiddleware, async (req: AuthRequest, res: 
         data: { state: result.newState, lastMessageAt: new Date() },
       });
     }
+    if (result.collectedData) {
+      await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: { collectedData: result.collectedData },
+      });
+    }
 
     const updated = await prisma.conversation.findUnique({
       where: { id: conversation.id },
@@ -399,6 +405,7 @@ router.post('/:id/chat-with-ai', authMiddleware, async (req: AuthRequest, res: R
     // 3. Process with ConversationMachine
     let aiResponseText = '';
     let newState = conversation.state;
+    let collectedData: Record<string, any> | undefined;
 
     try {
       const result = await conversationMachine.processIncomingMessage(
@@ -414,6 +421,7 @@ router.post('/:id/chat-with-ai', authMiddleware, async (req: AuthRequest, res: R
       if (result.newState) {
         newState = result.newState;
       }
+      collectedData = result.collectedData;
     } catch (procErr) {
       console.warn('FSM processIncomingMessage error, using direct AI fallback:', procErr);
     }
@@ -460,6 +468,8 @@ router.post('/:id/chat-with-ai', authMiddleware, async (req: AuthRequest, res: R
       where: { id: conversation.id },
       data: {
         state: newState,
+        // Sem isso o teste esquece a cada mensagem o que o cliente já informou
+        ...(collectedData && { collectedData }),
         lastMessageAt: new Date(),
         unreadCount: 0,
       },

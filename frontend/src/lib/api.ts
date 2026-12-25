@@ -144,6 +144,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+  confirmAppointment: (id: string) => apiRequest(`/calendar/appointments/${id}/confirm`, { method: 'PUT' }),
+  cancelAppointment: (id: string) => apiRequest(`/calendar/appointments/${id}/cancel`, { method: 'PUT' }),
   updateAppointment: (id: string, data: any) =>
     apiRequest(`/calendar/appointments/${id}`, {
       method: 'PUT',

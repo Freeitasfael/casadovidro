@@ -27,6 +27,8 @@ export default function AgendaPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadAppointments = async () => {
     try {
@@ -73,6 +75,35 @@ export default function AgendaPage() {
     }
   };
 
+  const answerRequest = async (appt: Appointment, accept: boolean) => {
+    const name = appt.client?.name || 'cliente';
+    if (!accept && !confirm(`Recusar o pedido de visita de ${name}?`)) return;
+    try {
+      setBusyId(appt.id);
+      setListError(null);
+      setNotice(null);
+      if (accept) {
+        const res = await api.confirmAppointment(appt.id);
+        setNotice(
+          `Visita de ${name} confirmada. O aviso ao cliente aparece na conversa dele.` +
+            (res.eventDetails?.calendarSynced ? '' : ' Ela não foi enviada ao Google Agenda.')
+        );
+      } else {
+        await api.cancelAppointment(appt.id);
+        setNotice(`Pedido de ${name} recusado. O cliente não é avisado: fale com ele em Conversas.`);
+      }
+    } catch (err: any) {
+      setListError(err.message || 'Não foi possível responder ao pedido');
+    } finally {
+      setBusyId(null);
+      await loadAppointments();
+    }
+  };
+
+  // Pedidos esperando resposta vêm primeiro
+  const isPending = (a: Appointment) => a.status === 'pending_confirmation';
+  const sorted = [...appointments].sort((a, b) => Number(isPending(b)) - Number(isPending(a)));
+
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
@@ -82,7 +113,7 @@ export default function AgendaPage() {
             Agenda de Visitas Técnicas
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Visitas agendadas pela IA no WhatsApp e sincronizadas com o Google Calendar
+            Visitas combinadas pela IA no WhatsApp ou cadastradas por você
           </p>
         </div>
 
@@ -91,6 +122,7 @@ export default function AgendaPage() {
             onClick={() => {
               setFormError(null);
               setNotice(null);
+              setListError(null);
               setModalOpen(true);
             }}
             className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs shadow-lg shadow-blue-600/30 flex items-center gap-2 transition-all cursor-pointer"
@@ -111,6 +143,12 @@ export default function AgendaPage() {
         </p>
       )}
 
+      {listError && (
+        <p role="alert" className="px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-200 text-xs">
+          {listError}
+        </p>
+      )}
+
       {/* Appointments List Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {appointments.length === 0 ? (
@@ -122,7 +160,7 @@ export default function AgendaPage() {
             </p>
           </div>
         ) : (
-          appointments.map((appt) => (
+          sorted.map((appt) => (
             <div
               key={appt.id}
               className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-3 hover:border-blue-500/30 transition-all"
@@ -173,6 +211,32 @@ export default function AgendaPage() {
                   <span className="line-clamp-2 underline decoration-slate-600 underline-offset-2">{appt.address}</span>
                 </a>
               </div>
+
+              {isPending(appt) && (
+                <div className="pt-3 border-t border-slate-800/80 space-y-2">
+                  <p className="text-[11px] text-slate-400">
+                    Pedido feito na conversa. Ao confirmar, o cliente é avisado pelo WhatsApp.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === appt.id}
+                      onClick={() => answerRequest(appt, true)}
+                      className="flex-1 min-h-11 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold text-xs cursor-pointer"
+                    >
+                      Confirmar visita
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === appt.id}
+                      onClick={() => answerRequest(appt, false)}
+                      className="min-h-11 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-300 text-xs cursor-pointer"
+                    >
+                      Recusar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ))
         )}

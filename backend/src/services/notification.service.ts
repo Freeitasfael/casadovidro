@@ -61,8 +61,8 @@ export class NotificationService {
     try {
       // Use the WhatsApp provider to send notification
       const { createWhatsAppProvider } = require('./whatsapp.service');
-      const provider = createWhatsAppProvider();
-      const instanceName = settings.whatsappInstance || 'vidrobot';
+      const provider = createWhatsAppProvider(settings.evolutionApiUrl, settings.evolutionApiKey);
+      const instanceName = settings.whatsappInstance || 'vidracaria-bot';
       
       const message = `${title}\n\n${content}`;
       await provider.sendTextMessage(instanceName, settings.ownerWhatsapp, message);
@@ -165,16 +165,17 @@ export class NotificationService {
     clientPhone: string,
     date: string,
     time: string,
-    address: string
+    address: string,
+    pending: boolean = false
   ): Promise<void> {
-    const title = '📅 VISITA AGENDADA';
+    const title = pending ? '📅 VISITA AGUARDANDO SUA CONFIRMAÇÃO' : '📅 VISITA AGENDADA';
     const content = [
       `Cliente: ${clientName || 'Não informado'}`,
       `Telefone: ${clientPhone}`,
       `Data: ${date}`,
       `Horário: ${time}`,
       `Endereço: ${address}`,
-      '\nAcesse o painel para mais detalhes.',
+      pending ? '\nAbra a Agenda no painel para confirmar ou recusar.' : '\nAcesse o painel para mais detalhes.',
     ].join('\n');
 
     await this.createNotification('visit_booked', title, content, {

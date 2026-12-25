@@ -87,7 +87,7 @@ export interface Appointment {
   scheduledAt: string;
   durationMinutes: number;
   address: string;
-  status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'rescheduled';
+  status: 'pending_confirmation' | 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'rescheduled';
   eventDetails?: Record<string, any>;
   createdAt: string;
   updatedAt: string;

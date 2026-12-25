@@ -79,7 +79,7 @@ export class GeminiProvider implements AIProvider {
   async analyzeIntent(text: string, context?: string): Promise<IntentAnalysis> {
     const prompt = `Analise a seguinte mensagem de um cliente de uma vidraçaria/esquadrias e retorne APENAS um JSON válido (sem markdown) com a seguinte estrutura:
 {
-  "intent": "string - uma das opções: orcamento_novo, orcamento_antigo, informacao, agendamento, atendimento_humano, saudacao, agradecimento, outro",
+  "intent": "string - uma das opções: orcamento_novo, orcamento_antigo, informacao, agendamento, atendimento_humano, saudacao, agradecimento, outro (use agendamento quando o cliente quer marcar uma visita técnica ou aceita a visita oferecida)",
   "confidence": "number - confiança de 0 a 1",
   "entities": {
     "nome": "string ou null",
@@ -190,7 +190,7 @@ export class OpenAIProvider implements AIProvider {
   async analyzeIntent(text: string, context?: string): Promise<IntentAnalysis> {
     const prompt = `Analise a seguinte mensagem de um cliente de uma vidraçaria/esquadrias e retorne APENAS um JSON válido (sem markdown) com a seguinte estrutura:
 {
-  "intent": "string - uma das opções: orcamento_novo, orcamento_antigo, informacao, agendamento, atendimento_humano, saudacao, agradecimento, outro",
+  "intent": "string - uma das opções: orcamento_novo, orcamento_antigo, informacao, agendamento, atendimento_humano, saudacao, agradecimento, outro (use agendamento quando o cliente quer marcar uma visita técnica ou aceita a visita oferecida)",
   "confidence": "number - confiança de 0 a 1",
   "entities": {
     "nome": "string ou null",
