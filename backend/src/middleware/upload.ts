@@ -1,6 +1,6 @@
 import multer from 'multer';
 import path from 'path';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { env } from '../config/env';
 import fs from 'fs';
 
@@ -41,7 +41,7 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname);
-    const name = `${uuidv4()}${ext}`;
+    const name = `${randomUUID()}${ext}`;
     cb(null, name);
   },
 });

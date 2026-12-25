@@ -13,7 +13,7 @@ async function main() {
   });
 
   if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash('admin123', 10);
+    const passwordHash = await bcrypt.hash(process.env.ADMIN_INITIAL_PASSWORD || 'admin123', 10);
     const admin = await prisma.admin.create({
       data: {
         email: adminEmail,
@@ -21,7 +21,7 @@ async function main() {
         name: 'Administrador Vidraçaria',
       },
     });
-    console.log(`✅ Admin created: ${admin.email} (password: admin123)`);
+    console.log(`✅ Admin created: ${admin.email}`);
   } else {
     console.log(`ℹ️ Admin already exists: ${adminEmail}`);
   }

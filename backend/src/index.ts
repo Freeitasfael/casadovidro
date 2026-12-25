@@ -146,15 +146,12 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   });
 });
 
-import { seedDemoDataIfEmpty } from './services/seedService';
-
 // Start server
 const PORT = env.PORT;
-server.listen(PORT, async () => {
+server.listen(PORT, () => {
   logger.info(`🚀 VidroBot Server running on http://localhost:${PORT}`);
   logger.info(`📁 Upload directory: ${path.resolve(env.UPLOAD_DIR)}`);
   if (env.KEEP_ALIVE_ENABLED) startKeepAliveService();
-  await seedDemoDataIfEmpty();
 });
 
 export default app;

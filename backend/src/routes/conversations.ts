@@ -3,7 +3,6 @@ import { authMiddleware, AuthRequest } from '../middleware/auth';
 import prisma from '../config/database';
 import { ConversationState } from '@prisma/client';
 import { outgoingMessageQueue } from '../queues/message.queue';
-import { populateSimulatedLeads } from '../services/seedService';
 import { conversationMachine } from '../fsm/machine';
 
 const router = Router();
@@ -267,86 +266,6 @@ router.put('/:id/client', authMiddleware, async (req: AuthRequest, res: Response
     return res.json({ success: true, client: updatedClient });
   } catch (error) {
     return res.status(500).json({ error: 'Erro ao atualizar dados do contato' });
-  }
-});
-
-// POST /api/conversations/seed-demo - Create demo conversation
-router.post('/seed-demo', authMiddleware, async (req: AuthRequest, res: Response) => {
-  try {
-    const demoClient = await prisma.client.upsert({
-      where: { phone: '5534991245582' },
-      update: {},
-      create: {
-        phone: '5534991245582',
-        name: 'Mariana Souza',
-        metadata: {
-          notes: 'Interesse em Box Blindex até o teto para suíte e espelho bisotado.',
-        },
-      },
-    });
-
-    let conv = await prisma.conversation.findFirst({
-      where: { clientId: demoClient.id },
-      include: { client: true, messages: true },
-    });
-
-    if (!conv) {
-      conv = await prisma.conversation.create({
-        data: {
-          clientId: demoClient.id,
-          state: 'NOVO',
-          aiEnabled: true,
-          lastMessageAt: new Date(),
-          unreadCount: 1,
-        },
-        include: { client: true, messages: true },
-      });
-
-      await prisma.message.createMany({
-        data: [
-          {
-            conversationId: conv.id,
-            direction: 'INCOMING',
-            type: 'TEXT',
-            content: 'Olá! Gostaria de um orçamento para box de banheiro até o teto e um espelho grande para a suíte.',
-            timestamp: new Date(Date.now() - 3600000),
-          },
-          {
-            conversationId: conv.id,
-            direction: 'OUTGOING',
-            type: 'TEXT',
-            content: 'Olá Mariana, tudo bem? Perfeito! Trabalhamos com vidro temperado 8mm de alta segurança. Você tem as medidas aproximadas do box?',
-            timestamp: new Date(Date.now() - 1800000),
-          },
-        ],
-      });
-    }
-
-    return res.json({ success: true, conversation: conv });
-  } catch (error: any) {
-    console.error('Error seeding demo conversation:', error);
-    return res.status(500).json({ error: 'Erro ao gerar conversa demo' });
-  }
-});
-
-// POST /api/conversations/simulate-ai - Run full simulation on the 3 demo leads
-router.post('/simulate-ai', authMiddleware, async (req: AuthRequest, res: Response) => {
-  try {
-    await populateSimulatedLeads();
-    const conversations = await prisma.conversation.findMany({
-      include: {
-        client: true,
-        messages: {
-          orderBy: { timestamp: 'asc' },
-        },
-      },
-      orderBy: { lastMessageAt: 'desc' },
-      take: 10,
-    });
-    return res.json({ success: true, message: 'Simulação com IA executada com sucesso nos leads!', conversations });
-  } catch (error: any) {
-    console.error('Error executing AI simulation:', error);
-    return res.status(500).json({ error: 'Erro ao executar simulação com IA: ' + error.message });
   }
 });
 

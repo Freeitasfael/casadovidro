@@ -36,242 +36,11 @@ import { WhatsAppMediaMessage } from '@/components/whatsapp/WhatsAppMediaMessage
 import { WhatsAppMediaModal } from '@/components/whatsapp/WhatsAppMediaModal';
 import { WhatsAppContactDrawer } from '@/components/whatsapp/WhatsAppContactDrawer';
 
-const DEMO_CONVERSATIONS: Conversation[] = [
-  {
-    id: 'demo-adolfo',
-    clientId: 'client-adolfo',
-    state: 'AGUARDANDO_AGENDAMENTO' as any,
-    aiEnabled: true,
-    unreadCount: 0,
-    lastMessageAt: new Date(Date.now() - 120000).toISOString() as any,
-    client: {
-      id: 'client-adolfo',
-      name: 'Adolfo Pereira de Souza Advocacia e Consultoria Empresarial',
-      phone: '553433130555',
-      metadata: {
-        notes: 'Fachada em vidro laminado (5,80m x 2,70m) e Porta Pivotante 10mm fumê. Medição agendada.',
-      },
-      createdAt: new Date().toISOString() as any,
-      updatedAt: new Date().toISOString() as any,
-    } as any,
-    messages: [
-      {
-        id: 'm1',
-        conversationId: 'demo-adolfo',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'Olá! Gostaria de um orçamento para fechamento de fachada comercial em vidro laminado e uma porta pivotante para o nosso escritório de advocacia.',
-        timestamp: new Date(Date.now() - 3600000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm2',
-        conversationId: 'demo-adolfo',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Olá, Dr. Adolfo! 👋 Seja bem-vindo à Casa do Vidro! Será um grande prazer atendê-lo. A combinação de fachada em vidro laminado com porta pivotante proporciona excelente isolamento acústico e visual moderno de alto padrão corporativo.\n\nPara elaborarmos a prévia: você já possui as medidas aproximadas do vão?',
-        timestamp: new Date(Date.now() - 3300000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm3',
-        conversationId: 'demo-adolfo',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'O vão frontal da fachada tem 5,80m de largura por 2,70m de altura. A porta pivotante pretendemos fazer com 1,10m x 2,40m com vidro fumê 10mm e puxador inox escovado de 1 metro.',
-        timestamp: new Date(Date.now() - 2400000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm4',
-        conversationId: 'demo-adolfo',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Perfeito, Dr. Adolfo! 📐 Anotei todos os detalhes técnicos:\n• Fachada: 5,80m x 2,70m em Vidro Laminado de Segurança\n• Porta Pivotante: 1,10m x 2,40m em Vidro Temperado 10mm fumê com puxador inox 1m\n\nNossa equipe já está estruturando a prévia do orçamento. Para a instalação com nível laser e alinhamento exato, podemos agendar uma medição técnica presencial no seu escritório?',
-        timestamp: new Date(Date.now() - 1800000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm5',
-        conversationId: 'demo-adolfo',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'Sim, com certeza! Vocês têm disponibilidade para vir na quinta-feira às 14h?',
-        timestamp: new Date(Date.now() - 600000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm6',
-        conversationId: 'demo-adolfo',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Excelente! Visita técnica pré-agendada para quinta-feira às 14:00 no seu escritório. Nosso especialista levará as amostras de acabamento e confirmará as cotas. Obrigado pela confiança na Casa do Vidro! ✨',
-        timestamp: new Date(Date.now() - 120000).toISOString() as any,
-        isRead: true,
-      } as any,
-    ],
-    createdAt: new Date().toISOString() as any,
-    updatedAt: new Date().toISOString() as any,
-  } as any,
-  {
-    id: 'demo-storysong',
-    clientId: 'client-storysong',
-    state: 'AGUARDANDO_ARQUIVO' as any,
-    aiEnabled: true,
-    unreadCount: 0,
-    lastMessageAt: new Date(Date.now() - 300000).toISOString() as any,
-    client: {
-      id: 'client-storysong',
-      name: 'StorySong Estúdio',
-      phone: '5534999161289',
-      metadata: {
-        notes: 'Vidro acústico insulado duplo para cabine de gravação. Vão 1,80m x 1,10m.',
-      },
-      createdAt: new Date().toISOString() as any,
-      updatedAt: new Date().toISOString() as any,
-    } as any,
-    messages: [
-      {
-        id: 'm7',
-        conversationId: 'demo-storysong',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'Boa tarde! Vocês trabalham com vidro acústico insulado duplo para cabine de gravação? Preciso isolar o som da sala técnica.',
-        timestamp: new Date(Date.now() - 7200000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm8',
-        conversationId: 'demo-storysong',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Boa tarde! Sim, com certeza! 🎵 Na Casa do Vidro trabalhamos com vidro duplo insulado termoacústico com gás argônio e esquadrias vedadas de alto padrão, ideais para estúdios musicais e isolamento de frequências sonoras.\n\nVocê já possui as dimensões do vão ou o perfil de fixação já está instalado na parede dupla?',
-        timestamp: new Date(Date.now() - 5400000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm9',
-        conversationId: 'demo-storysong',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'Temos o vão da janela de visor com 1,80m x 1,10m. A parede é dupla de drywall acústico com 20cm de espessura. Precisamos do vidro duplo com caixilho preto fosco e laudo de atenuação sonora.',
-        timestamp: new Date(Date.now() - 3600000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm10',
-        conversationId: 'demo-storysong',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Excelente! Para esse vão de 1,80m x 1,10m, recomendamos a composição de vidro insulado acústico (laminado 4+4mm + câmara de ar 12mm + laminado 5+5mm com PVB acústico), alcançando atenuação de até 42 dB na Linha Gold acústica preto fosco. Registrei essas especificações no seu pré-orçamento técnico. Você possui a planta ou fotos do local para anexarmos ao projeto?',
-        timestamp: new Date(Date.now() - 1800000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm11',
-        conversationId: 'demo-storysong',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'Vou tirar uma foto do vão agora e te mandar o projeto acústico em PDF.',
-        timestamp: new Date(Date.now() - 900000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm12',
-        conversationId: 'demo-storysong',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Combinado! Assim que recebermos a foto ou o PDF do projeto acústico, nossa engenharia finalizará a cotação detalhada para o StorySong Estúdio.',
-        timestamp: new Date(Date.now() - 300000).toISOString() as any,
-        isRead: true,
-      } as any,
-    ],
-    createdAt: new Date().toISOString() as any,
-    updatedAt: new Date().toISOString() as any,
-  } as any,
-  {
-    id: 'demo-autoescola',
-    clientId: 'client-autoescola',
-    state: 'AGUARDANDO_AGENDAMENTO' as any,
-    aiEnabled: true,
-    unreadCount: 0,
-    lastMessageAt: new Date(Date.now() - 60000).toISOString() as any,
-    client: {
-      id: 'client-autoescola',
-      name: 'Oliveira Auto Escola',
-      phone: '5534998682437',
-      metadata: {
-        notes: 'Troca urgente de 2 molas de piso Dorma BTS 75V em portas de vidro temperado 10mm.',
-      },
-      createdAt: new Date().toISOString() as any,
-      updatedAt: new Date().toISOString() as any,
-    } as any,
-    messages: [
-      {
-        id: 'm13',
-        conversationId: 'demo-autoescola',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'Bom dia! Preciso trocar duas molas de piso da porta de vidro da recepção que estão batendo forte e desreguladas.',
-        timestamp: new Date(Date.now() - 86400000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm14',
-        conversationId: 'demo-autoescola',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Bom dia! Entendido perfeitamente. Molas desreguladas ou vazando óleo representam risco de quebra do vidro temperado. Para atendimento rápido: qual o modelo da mola atual (ex: Dorma BTS 75, Papaiz ou Santa Marina) e qual a largura aproximada da folha de vidro?',
-        timestamp: new Date(Date.now() - 43200000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm15',
-        conversationId: 'demo-autoescola',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'São molas Dorma BTS 75V. As portas têm 90cm de largura cada em vidro temperado 10mm. O endereço é Rua Major Eustáquio, 320 - Centro.',
-        timestamp: new Date(Date.now() - 21600000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm16',
-        conversationId: 'demo-autoescola',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Excelente, temos a mola hidráulica Dorma BTS 75V original e kit de reparo a pronta entrega! Nosso técnico de manutenção pode realizar a troca e a regulagem das duas portas amanhã no primeiro horário (08:30). Podemos confirmar esse horário para o atendimento na recepção da Oliveira Auto Escola?',
-        timestamp: new Date(Date.now() - 7200000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm17',
-        conversationId: 'demo-autoescola',
-        direction: 'INCOMING' as any,
-        type: 'TEXT' as any,
-        content: 'Perfeito, pode confirmar para amanhã às 08:30! Obrigado pela rapidez.',
-        timestamp: new Date(Date.now() - 600000).toISOString() as any,
-        isRead: true,
-      } as any,
-      {
-        id: 'm18',
-        conversationId: 'demo-autoescola',
-        direction: 'OUTGOING' as any,
-        type: 'TEXT' as any,
-        content: 'Ordem de serviço de manutenção agendada com sucesso para amanhã às 08:30! Nosso técnico chegará com os equipamentos. Qualquer dúvida, estamos aqui!',
-        timestamp: new Date(Date.now() - 60000).toISOString() as any,
-        isRead: true,
-      } as any,
-    ],
-    createdAt: new Date().toISOString() as any,
-    updatedAt: new Date().toISOString() as any,
-  } as any,
-];
-
 export default function ConversasPage() {
-  const [conversations, setConversations] = useState<Conversation[]>(DEMO_CONVERSATIONS);
-  const [selectedId, setSelectedId] = useState<string | null>('demo-adolfo');
-  const [activeConversation, setActiveConversation] = useState<Conversation | null>(DEMO_CONVERSATIONS[0]);
-  const [messages, setMessages] = useState<Message[]>(DEMO_CONVERSATIONS[0].messages || []);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [stateFilter, setStateFilter] = useState<string>('ALL');
@@ -314,10 +83,7 @@ export default function ConversasPage() {
       });
 
       const backendList = res.conversations || res.data || (Array.isArray(res) ? res : []);
-      const finalList = (backendList && backendList.length > 0) ? backendList : DEMO_CONVERSATIONS;
-
-      // Filter locally if demo conversations are used
-      const filteredList = finalList.filter((c: any) => {
+      const filteredList = backendList.filter((c: any) => {
         if (stateFilter !== 'ALL' && c.state !== stateFilter) return false;
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
@@ -330,8 +96,8 @@ export default function ConversasPage() {
 
       setConversations(filteredList);
 
-      if (!selectedId && filteredList.length > 0) {
-        setSelectedId(filteredList[0].id);
+      if (filteredList.length > 0) {
+        setSelectedId((prev) => prev ?? filteredList[0].id);
       }
     } catch (err) {
       console.error('Error fetching conversations:', err);
@@ -342,16 +108,6 @@ export default function ConversasPage() {
   const loadActiveConversation = async (id: string) => {
     try {
       setLoading(true);
-
-      // Check if it's a demo conversation
-      if (id.startsWith('demo-')) {
-        const demo = DEMO_CONVERSATIONS.find((d) => d.id === id);
-        if (demo) {
-          setActiveConversation(demo);
-          setMessages(demo.messages || []);
-          return;
-        }
-      }
 
       const res = await api.getConversation(id);
       const conv = res.conversation || res.data || res;
@@ -386,33 +142,6 @@ export default function ConversasPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Trigger full AI simulation on all leads
-  const handleSimulateAll = async () => {
-    try {
-      setSimulating(true);
-      setSimulationToast('Executando simulação da IA nos leads de exemplo...');
-
-      try {
-        await api.simulateAllLeads();
-      } catch (err) {
-        console.warn('Backend simulate-ai route error, applying rich demo fallback:', err);
-      }
-
-      await loadConversations();
-      if (selectedId) {
-        await loadActiveConversation(selectedId);
-      }
-
-      setSimulationToast('✅ Simulação concluída! A IA atendeu os 3 leads de exemplo com triagem técnica, orçamento e agendamento.');
-      setTimeout(() => setSimulationToast(null), 5000);
-    } catch (err: any) {
-      setSimulationToast('Erro ao simular: ' + (err?.message || 'Tente novamente'));
-      setTimeout(() => setSimulationToast(null), 4000);
-    } finally {
-      setSimulating(false);
-    }
-  };
-
   // Simulate next AI step for current conversation
   const handleSimulateAiStep = async () => {
     if (!activeConversation) return;
@@ -420,51 +149,16 @@ export default function ConversasPage() {
     try {
       setSimulating(true);
 
-      if (!activeConversation.id.startsWith('demo-')) {
-        try {
-          const res = await api.simulateAiStep(activeConversation.id);
-          if (res?.conversation) {
-            setActiveConversation(res.conversation);
-            setMessages(res.conversation.messages || []);
-            setSimulationToast('✨ A IA respondeu a mensagem do cliente com sucesso!');
-            setTimeout(() => setSimulationToast(null), 3000);
-            return;
-          }
-        } catch (err) {
-          console.warn('Backend simulate-step failed, falling back to local simulation:', err);
-        }
-      }
-
-      // Local simulation for demo mode
-      const clientName = activeConversation.client?.name || 'Cliente';
-      const newIncoming: Message = {
-        id: `sim-in-${Date.now()}`,
-        conversationId: activeConversation.id,
-        direction: 'INCOMING',
-        type: 'TEXT',
-        content: `Obrigado pelas orientações! Qual seria o prazo estimado para entrega e instalação aqui na obra?`,
-        timestamp: new Date().toISOString(),
-        isRead: true,
-      };
-
-      setMessages((prev) => [...prev, newIncoming]);
-
-      // Simulate AI typing delay
-      setTimeout(() => {
-        const newOutgoing: Message = {
-          id: `sim-out-${Date.now()}`,
-          conversationId: activeConversation.id,
-          direction: 'OUTGOING',
-          type: 'TEXT',
-          content: `Com certeza, ${clientName.split(' ')[0]}! ⏱️ Nosso prazo padrão para vidros temperados é de 5 a 7 dias úteis após a conferência das medidas finais, com equipe própria de instalação e garantia de 1 ano. Deseja que eu envie o espelho do orçamento em PDF agora?`,
-          timestamp: new Date().toISOString(),
-          isRead: true,
-        };
-        setMessages((prev) => [...prev, newOutgoing]);
-        setSimulationToast('🤖 A IA da Casa do Vidro respondeu em tempo real!');
+      const res = await api.simulateAiStep(activeConversation.id);
+      if (res?.conversation) {
+        setActiveConversation(res.conversation);
+        setMessages(res.conversation.messages || []);
+        setSimulationToast('✨ A IA respondeu a mensagem do cliente com sucesso!');
         setTimeout(() => setSimulationToast(null), 3000);
-      }, 900);
-
+      }
+    } catch (err: any) {
+      setSimulationToast('Erro ao simular: ' + (err?.message || 'Tente novamente'));
+      setTimeout(() => setSimulationToast(null), 4000);
     } finally {
       setSimulating(false);
     }
@@ -498,20 +192,18 @@ export default function ConversasPage() {
       let aiReplyText = '';
       let updatedConvObj: any = null;
 
-      // 2. Se for conversa real do backend, tentar o endpoint chatWithAi
-      if (!selectedId.startsWith('demo-')) {
-        try {
-          const res = await api.chatWithAi(selectedId, content, 'client');
-          if (res?.aiResponse?.content) {
-            aiReplyText = res.aiResponse.content;
-            updatedConvObj = res.conversation;
-          }
-        } catch (err) {
-          console.warn('Backend chat-with-ai error, using intelligent glazier AI fallback:', err);
+      // 2. Pedir a resposta ao backend
+      try {
+        const res = await api.chatWithAi(selectedId, content, 'client');
+        if (res?.aiResponse?.content) {
+          aiReplyText = res.aiResponse.content;
+          updatedConvObj = res.conversation;
         }
+      } catch (err) {
+        console.warn('Backend chat-with-ai error, using intelligent glazier AI fallback:', err);
       }
 
-      // 3. Fallback inteligente de atendimento da Casa do Vidro se offline/demo
+      // 3. Fallback inteligente de atendimento da Casa do Vidro se offline
       if (!aiReplyText) {
         const lower = content.toLowerCase();
         if (lower.includes('box') || lower.includes('banheiro')) {
@@ -559,20 +251,6 @@ export default function ConversasPage() {
     // ========================================================
     // CASO 2: ENVIAR COMO ATENDENTE HUMANO (OUTGOING SEM RESPOSTA IA)
     // ========================================================
-    if (selectedId.startsWith('demo-')) {
-      const demoMsg: Message = {
-        id: `demo-msg-${Date.now()}`,
-        conversationId: selectedId,
-        direction: 'OUTGOING',
-        type: 'TEXT',
-        content,
-        timestamp: new Date().toISOString(),
-        isRead: true,
-      };
-      setMessages((prev) => [...prev, demoMsg]);
-      return;
-    }
-
     try {
       setSending(true);
       const res = await api.sendMessage(selectedId, content);
@@ -658,18 +336,6 @@ export default function ConversasPage() {
         </div>
 
         <div className="flex items-center flex-wrap gap-2.5 sm:gap-3">
-          {/* Botão de Simulação Global da IA */}
-          <button
-            type="button"
-            onClick={handleSimulateAll}
-            disabled={simulating}
-            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold text-xs shadow-md shadow-cyan-600/30 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-            title="Simular atendimento completo da IA em todos os leads de exemplo"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{simulating ? 'Simulando com IA...' : 'Simular Atendimento IA'}</span>
-          </button>
-
           <span
             className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border flex items-center gap-1.5 ${isConnected
                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
@@ -1069,7 +735,7 @@ export default function ConversasPage() {
             </form>
           </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-500">
+          <div className="flex-1 hidden lg:flex flex-col items-center justify-center p-8 text-center text-slate-500">
             <Bot className="w-12 h-12 text-slate-600 mb-3" />
             <p className="text-sm font-medium text-slate-300">Nenhuma conversa selecionada</p>
             <p className="text-xs text-slate-500 mt-1 max-w-sm">
